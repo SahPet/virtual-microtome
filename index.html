@@ -1,0 +1,2265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Virtual Microtome — 3D Oblique-Section Epithelium Simulator (T13)</title>
+<style>
+  :root {
+    --bg: #f8fafc;
+    --card: #ffffff;
+    --border: #cbd5e1;
+    --border-soft: #e2e8f0;
+    --text: #0f172a;
+    --muted: #475569;
+    --accent: #0f766e;
+    --accent-dark: #115e59;
+    --crimson: #be123c;
+    --amber: #b45309;
+    --green: #15803d;
+    --purple: #6b21a8;
+    --pink-bg: #fdf2f8;
+    --radius: 10px;
+    --shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.45;
+    overflow-x: hidden;
+  }
+  .wrap {
+    max-width: 1380px;
+    margin: 0 auto;
+    padding: 14px 16px 36px;
+  }
+  header {
+    background: linear-gradient(135deg, #0f172a 0%, #1e293b 65%, #312e81 100%);
+    color: #f8fafc;
+    border-radius: var(--radius);
+    padding: 16px 20px;
+    margin-bottom: 14px;
+    box-shadow: var(--shadow);
+  }
+  .header-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+  }
+  header h1 {
+    margin: 0;
+    font-size: 1.38rem;
+    letter-spacing: -0.01em;
+  }
+  header p {
+    margin: 4px 0 0;
+    font-size: 0.88rem;
+    color: #cbd5e1;
+  }
+  .pill-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .meta-pill {
+    background: rgba(255,255,255,0.12);
+    border: 1px solid rgba(255,255,255,0.22);
+    border-radius: 999px;
+    padding: 4px 10px;
+    font-size: 0.76rem;
+    font-weight: 600;
+    color: #f1f5f9;
+    white-space: nowrap;
+  }
+  .kpi-strip {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .kpi {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 10px 12px;
+    box-shadow: var(--shadow);
+  }
+  .kpi-label {
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--muted);
+  }
+  .kpi-val {
+    font-size: 1.28rem;
+    font-weight: 800;
+    margin-top: 2px;
+  }
+  .kpi-sub {
+    font-size: 0.76rem;
+    color: var(--muted);
+    margin-top: 1px;
+  }
+  .kpi.status-safe { border-left: 5px solid var(--green); }
+  .kpi.status-safe .kpi-val { color: var(--green); }
+  .kpi.status-warn { border-left: 5px solid var(--amber); }
+  .kpi.status-warn .kpi-val { color: var(--amber); }
+  .kpi.status-illusion { border-left: 5px solid var(--crimson); }
+  .kpi.status-illusion .kpi-val { color: var(--crimson); }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+    margin-bottom: 14px;
+    box-shadow: var(--shadow);
+  }
+  .card h2 {
+    margin: 0 0 10px;
+    font-size: 1.04rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .controls-grid {
+    display: grid;
+    grid-template-columns: 1.15fr 1.35fr 1fr 1fr;
+    gap: 14px;
+    align-items: start;
+  }
+  .ctrl-box {
+    background: #f8fafc;
+    border: 1px solid var(--border-soft);
+    border-radius: 8px;
+    padding: 10px 12px;
+  }
+  .ctrl-title {
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--text);
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 6px;
+  }
+  .ctrl-val {
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+    font-weight: 700;
+    color: var(--accent-dark);
+    font-size: 0.84rem;
+  }
+  input[type="range"] {
+    width: 100%;
+    accent-color: var(--accent);
+    cursor: pointer;
+    margin: 4px 0;
+  }
+  .btn-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-top: 6px;
+  }
+  button {
+    font-family: inherit;
+    font-size: 0.78rem;
+    font-weight: 600;
+    padding: 5px 9px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: #ffffff;
+    color: var(--text);
+    cursor: pointer;
+    transition: background 0.12s, border-color 0.12s, color 0.12s;
+  }
+  button:hover { background: #f1f5f9; border-color: #94a3b8; }
+  button.active {
+    background: var(--accent);
+    border-color: var(--accent-dark);
+    color: #ffffff;
+  }
+  button.active:hover {
+    background: var(--accent-dark);
+    border-color: var(--accent-dark);
+    color: #ffffff;
+  }
+  button.btn-reset {
+    background: #fff1f2;
+    border-color: #fda4af;
+    color: #9f1239;
+    font-weight: 700;
+  }
+  button.btn-reset:hover { background: #ffe4e6; }
+  .toggle-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid var(--border-soft);
+  }
+  .toggles-left {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    font-size: 0.82rem;
+  }
+  .toggles-left label {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    cursor: pointer;
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  .split-view {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    margin-bottom: 14px;
+  }
+  .canvas-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 12px;
+    box-shadow: var(--shadow);
+  }
+  .canvas-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+    flex-wrap: wrap;
+  }
+  .canvas-header h3 {
+    margin: 0;
+    font-size: 0.96rem;
+  }
+  .canvas-badge {
+    font-size: 0.74rem;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: #e2e8f0;
+    color: #1e293b;
+  }
+  .canvas-wrap {
+    position: relative;
+    width: 100%;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+    background: #ffffff;
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  .boundary-strip {
+    margin-top: 8px;
+    padding: 8px 10px;
+    border-radius: 6px;
+    background: #f8fafc;
+    border: 1px solid var(--border-soft);
+    font-size: 0.79rem;
+    color: #334155;
+  }
+  .boundary-strip strong { color: var(--text); }
+
+  .phase-grid {
+    display: grid;
+    grid-template-columns: 1.45fr 1fr;
+    gap: 14px;
+    align-items: start;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.79rem;
+  }
+  th, td {
+    border: 1px solid var(--border-soft);
+    padding: 6px 7px;
+    text-align: left;
+  }
+  th {
+    background: #f1f5f9;
+    font-weight: 700;
+    color: #1e293b;
+  }
+  .mono {
+    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  }
+  .table-scroll {
+    width: 100%;
+    overflow-x: auto;
+  }
+
+  /* Quiz styles */
+  .quiz-header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .quiz-score-pill {
+    background: #ecfdf5;
+    border: 1px solid #6ee7b7;
+    color: #065f46;
+    font-weight: 800;
+    padding: 5px 12px;
+    border-radius: 999px;
+    font-size: 0.85rem;
+  }
+  .quiz-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .q-card {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px;
+    background: #fcfcfd;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .q-card.correct { border-color: #16a34a; background: #f0fdf4; }
+  .q-card.wrong { border-color: #dc2626; background: #fef2f2; }
+  .q-top {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+  }
+  .q-thumb {
+    width: 128px;
+    min-width: 128px;
+    height: 92px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: #fff;
+  }
+  .q-prompt {
+    font-size: 0.85rem;
+    font-weight: 700;
+    margin: 0;
+  }
+  .q-options {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+  .q-opt {
+    text-align: left;
+    padding: 6px 8px;
+    font-size: 0.78rem;
+    line-height: 1.25;
+  }
+  .q-opt.selected-ok { background: #15803d; color: #fff; border-color: #166534; }
+  .q-opt.selected-bad { background: #b91c1c; color: #fff; border-color: #991b1b; }
+  .q-opt.reveal-ok { background: #dcfce7; border-color: #16a34a; color: #14532d; }
+  .q-feedback {
+    font-size: 0.78rem;
+    padding: 7px 9px;
+    border-radius: 6px;
+    background: #f1f5f9;
+    border-left: 4px solid #64748b;
+    display: none;
+  }
+  .q-feedback.show { display: block; }
+  .q-feedback.ok { border-left-color: #16a34a; background: #ecfdf5; color: #14532d; }
+  .q-feedback.bad { border-left-color: #dc2626; background: #fef2f2; color: #7f1d1d; }
+  .q-jump {
+    align-self: flex-start;
+    font-size: 0.74rem;
+    padding: 3px 8px;
+    color: var(--accent-dark);
+    border-color: #99f6e4;
+    background: #f0fdfa;
+  }
+
+  /* Blind vision section */
+  .blind-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+  .blind-stat {
+    background: #f8fafc;
+    border: 1px solid var(--border-soft);
+    border-radius: 8px;
+    padding: 10px 12px;
+  }
+  .blind-stat .big { font-size: 1.35rem; font-weight: 800; color: var(--crimson); }
+
+  footer {
+    text-align: center;
+    font-size: 0.76rem;
+    color: var(--muted);
+    margin-top: 18px;
+  }
+
+  @media (max-width: 1050px) {
+    .controls-grid, .blind-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .split-view, .phase-grid, .quiz-grid { grid-template-columns: 1fr; }
+    .kpi-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
+  @media (max-width: 640px) {
+    .wrap { padding: 10px 10px 28px; }
+    .controls-grid, .kpi-strip, .blind-grid { grid-template-columns: 1fr; }
+    .q-top { flex-direction: column; }
+    .q-thumb { width: 100%; height: 110px; }
+    .q-options { grid-template-columns: 1fr; }
+    header h1 { font-size: 1.15rem; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="header-row">
+      <div>
+        <h1>Virtual Microtome: 3D Oblique-Section Epithelium Simulator</h1>
+        <p>Why a single-layer simple epithelium looks stratified on an oblique histological cut — exact 3D-to-2D analytical geometry (pure CPU 2D Canvas, zero WebGL).</p>
+      </div>
+      <div class="pill-row">
+        <span class="meta-pill">Thread T13 · NTNU Epitel 2026</span>
+        <span class="meta-pill" id="pill-parity">0/300 JS–Python Discrepancies</span>
+        <span class="meta-pill">Pure 2D Canvas · Offline</span>
+      </div>
+    </div>
+  </header>
+
+  <section class="kpi-strip" aria-label="Live Section Metrics">
+    <div class="kpi status-safe" id="kpi-layers-box">
+      <div class="kpi-label">Apparent Nuclear Layers</div>
+      <div class="kpi-val" id="kpi-layers">1 layer</div>
+      <div class="kpi-sub" id="kpi-layers-sub">True 3D: 1-cell monolayer</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Cutting Angle θ (Grazing α)</div>
+      <div class="kpi-val mono" id="kpi-angle">0.00°</div>
+      <div class="kpi-sub" id="kpi-grazing">90.00° to basement membrane</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Apparent Epithelial Height</div>
+      <div class="kpi-val mono" id="kpi-hproj">12.0 µm</div>
+      <div class="kpi-sub" id="kpi-hfactor">1.00× true height (H = 12.0 µm)</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Inter-Tier Spacing Δv</div>
+      <div class="kpi-val mono" id="kpi-dv">0.00 µm</div>
+      <div class="kpi-sub" id="kpi-vspan">Nuclear band span: 6.40 µm</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Effective Normal Radius R_eff</div>
+      <div class="kpi-val mono" id="kpi-reff">3.20 µm</div>
+      <div class="kpi-sub" id="kpi-slab">Slab h = 5.0 µm · d₀ = 0.00 µm</div>
+    </div>
+  </section>
+
+  <section class="card" aria-label="Microtome Controls">
+    <div class="controls-grid">
+      <div class="ctrl-box">
+        <div class="ctrl-title"><span>1. Simple Epithelium Type</span><span class="ctrl-val" id="val-aspect">H/W = 1.00</span></div>
+        <div class="btn-group" id="ep-buttons">
+          <button type="button" data-ep="squamous">Squamous (0.20)</button>
+          <button type="button" data-ep="cuboidal" class="active">Cuboidal (1.00)</button>
+          <button type="button" data-ep="columnar">Columnar (3.50)</button>
+        </div>
+        <div class="kpi-sub" id="ep-desc" style="margin-top:6px;">W=12 µm, H=12 µm, spherical nucleus r=3.2 µm (z=6.0 µm)</div>
+      </div>
+
+      <div class="ctrl-box">
+        <div class="ctrl-title"><span>2. Obliquity Angle θ (0°=Perp)</span><span class="ctrl-val" id="val-theta">0.00°</span></div>
+        <input type="range" id="slider-theta" min="0" max="85.75" step="0.25" value="0" aria-label="Obliquity angle theta in degrees">
+        <div class="btn-group" id="theta-presets">
+          <button type="button" data-theta="0">0° Perp</button>
+          <button type="button" data-theta="14">14°</button>
+          <button type="button" data-theta="35">35°</button>
+          <button type="button" data-theta="60">60°</button>
+          <button type="button" data-theta="78">78°</button>
+          <button type="button" data-theta="85.75">85.75°</button>
+        </div>
+      </div>
+
+      <div class="ctrl-box">
+        <div class="ctrl-title"><span>3. Section Slab Thickness h</span><span class="ctrl-val" id="val-h">5.0 µm</span></div>
+        <input type="range" id="slider-h" min="0.5" max="10.0" step="0.5" value="5.0" aria-label="Section slab thickness h in micrometers">
+        <div class="btn-group" id="h-presets">
+          <button type="button" data-h="2.0">2.0 µm Thin</button>
+          <button type="button" data-h="5.0" class="active">5.0 µm Std H&amp;E</button>
+          <button type="button" data-h="8.0">8.0 µm Thick</button>
+        </div>
+      </div>
+
+      <div class="ctrl-box">
+        <div class="ctrl-title"><span>4. Plane Offset d₀</span><span class="ctrl-val" id="val-d0">0.00 µm</span></div>
+        <input type="range" id="slider-d0" min="-12.0" max="12.0" step="0.25" value="0.0" aria-label="Section plane offset d0 in micrometers">
+        <div class="btn-group">
+          <button type="button" id="btn-d0-zero" class="active">d₀ = 0 µm</button>
+          <button type="button" id="btn-d0-worst">Shift Phase (+½Δy)</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="toggle-bar">
+      <div class="toggles-left">
+        <span><strong>Render Mode:</strong></span>
+        <button type="button" id="btn-mode-he" class="active">Realistic H&amp;E</button>
+        <button type="button" id="btn-mode-diag">Diagnostic Tier Colors</button>
+        <label><input type="checkbox" id="chk-walls" checked> Hex Cell Walls</label>
+        <label><input type="checkbox" id="chk-grazing" checked> Grazing Halos</label>
+        <label><input type="checkbox" id="chk-ruler" checked> Basal–Apical Ruler</label>
+      </div>
+      <div>
+        <button type="button" id="btn-reset" class="btn-reset">↺ Reset Simulator</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="split-view" aria-label="3D Cutaway vs 2D Oblique Micrograph">
+    <div class="canvas-card">
+      <div class="canvas-header">
+        <h3>3D Ground Truth: Single-Layer Honeycomb Monolayer</h3>
+        <span class="canvas-badge" id="badge-3d">1 cell thick in 3D</span>
+      </div>
+      <div class="canvas-wrap">
+        <canvas id="canvas-3d" width="660" height="450"></canvas>
+      </div>
+      <div class="boundary-strip" id="note-3d">
+        <strong>Strict Interior Rule:</strong> Nucleus included iff slab distance <span class="mono">d_slab &lt; R_eff(θ)</span>. Exact tangency (<span class="mono">d_slab == R_eff</span>) has zero volume and is excluded.
+      </div>
+    </div>
+
+    <div class="canvas-card">
+      <div class="canvas-header">
+        <h3>2D Simulated Slide: Analytical Oblique Slab Projection</h3>
+        <span class="canvas-badge" id="badge-2d">1 apparent nuclear layer</span>
+      </div>
+      <div class="canvas-wrap">
+        <canvas id="canvas-2d" width="660" height="450"></canvas>
+      </div>
+      <div class="boundary-strip" id="note-boundary">
+        Loading boundary analysis...
+      </div>
+    </div>
+  </section>
+
+  <section class="card" aria-label="Phase Diagram and Verified Boundaries">
+    <h2>
+      <span>Apparent Layer Phase Diagram &amp; Verified Boundary Table</span>
+      <span class="btn-group" style="margin-top:0;">
+        <button type="button" id="btn-phase-single" class="active">Active Epithelium (h=2 vs 5 µm)</button>
+        <button type="button" id="btn-phase-compare">All 3 Epithelia (h=5 µm)</button>
+      </span>
+    </h2>
+    <div class="phase-grid">
+      <div>
+        <div class="canvas-wrap">
+          <canvas id="canvas-phase" width="760" height="340" style="cursor:crosshair;"></canvas>
+        </div>
+        <div class="kpi-sub" style="margin-top:6px;">
+          Click anywhere on the phase diagram to jump θ to that cutting angle. Dots show the 50-angle sampled grid (Δθ = 1.75°); step lines show independently verified exact analytical transitions (&lt;1e-10°).
+        </div>
+      </div>
+      <div class="table-scroll">
+        <table id="boundary-table">
+          <thead>
+            <tr>
+              <th>Epithelium &amp; Slab</th>
+              <th>Sampled 1→2 Bracket (Δθ=1.75°)</th>
+              <th>Exact 1→2 (d₀=0)</th>
+              <th>All-d₀ ≥2 Guar.</th>
+              <th>Max N (85.75°)</th>
+            </tr>
+          </thead>
+          <tbody id="boundary-tbody"></tbody>
+        </table>
+        <div class="boundary-strip" style="margin-top:8px;">
+          <strong>Boundary Reporting Rule:</strong> Sampled grid transitions are reported strictly as bracketed intervals <span class="mono">[θ_k, θ_{k+1}]</span> (<span class="mono">Δθ = 1.75°</span>). The label <em>exact</em> applies solely to roots independently bisected to <span class="mono">&lt;1e-10°</span> (&lt;1e-4° spec) and verified in Python. Notice <span class="mono">cuboidal h=2µm</span> and <span class="mono">columnar</span> show genuine non-monotonic phase re-entry dips (<span class="mono">2→1→2</span>) between earliest onset and the all-offset guarantee!
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card" id="blind-vision-section" aria-label="Blind Gemini Vision Check">
+    <h2>
+      <span>Empirical Check: Does Blind AI Vision Confuse Oblique Simple Epithelium for Stratified?</span>
+      <span class="canvas-badge" id="blind-badge">Checking status...</span>
+    </h2>
+    <div id="blind-vision-body"></div>
+  </section>
+
+  <section class="card" aria-label="10-Question Self-Check Histology Quiz">
+    <div class="quiz-header">
+      <div>
+        <h2 style="margin:0;">10-Question Histology Self-Check Quiz</h2>
+        <div class="kpi-sub">Each question renders a live analytical slice from the frozen 3D model. Answer all 10 to test your oblique-section intuition!</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <span class="quiz-score-pill" id="quiz-score">Score: 0 / 10 (0 answered)</span>
+        <button type="button" id="btn-quiz-reset">Reset Quiz</button>
+      </div>
+    </div>
+    <div class="quiz-grid" id="quiz-container"></div>
+  </section>
+
+  <footer>
+    T13 Virtual Microtome · Frozen Spec v1.0.0 · 100% Pure-CPU 2D Canvas (Zero WebGL, Zero External Dependencies) · Verified 0/300 JS–Python Grid &amp; 0/30 Boundary Discrepancies.
+  </footer>
+</div>
+
+<script>
+/**
+ * Pure-CPU Analytical 3D-to-2D Oblique Microtome Geometry Engine (Zero WebGL).
+ * Implements the frozen spec.json equations independently in JavaScript for:
+ *   1. Exact slab-ellipsoid interior intersection (d_slab < R_eff)
+ *   2. Operational apparent nuclear layer counting (distinct basal-apical tiers)
+ *   3. Exact 2D projected nuclear cross-section silhouettes in slide coordinates (u, v)
+ *   4. Exact 2D hexagonal-prism cell boundary polygon slicing via Sutherland-Hodgman
+ *
+ * Works both in Browser (attaches window.MicrotomeEngine) and Node.js (module.exports).
+ */
+(function (rootScope) {
+  "use strict";
+
+  const SQRT3 = Math.sqrt(3.0);
+  const HALF_SQRT3 = SQRT3 * 0.5;
+  const DEG2RAD = Math.PI / 180.0;
+
+  const EPITHELIA = {
+    squamous: {
+      id: "squamous",
+      label: "Simple Squamous",
+      biological_example: "Mesothelium / vascular endothelium / Bowman capsule",
+      W: 22.0,
+      H: 4.4,
+      aspect: 0.2,
+      z_nuc: 2.2,
+      nucleus_shape: "oblate_ellipsoid",
+      rx: 4.2,
+      ry: 4.2,
+      rz: 1.5
+    },
+    cuboidal: {
+      id: "cuboidal",
+      label: "Simple Cuboidal",
+      biological_example: "Renal collecting tubule / thyroid follicle",
+      W: 12.0,
+      H: 12.0,
+      aspect: 1.0,
+      z_nuc: 6.0,
+      nucleus_shape: "sphere",
+      rx: 3.2,
+      ry: 3.2,
+      rz: 3.2
+    },
+    columnar: {
+      id: "columnar",
+      label: "Simple Columnar",
+      biological_example: "Intestinal enterocytes / endocervical epithelium",
+      W: 8.0,
+      H: 28.0,
+      aspect: 3.5,
+      z_nuc: 9.0,
+      nucleus_shape: "prolate_ellipsoid",
+      rx: 2.4,
+      ry: 2.4,
+      rz: 5.2
+    }
+  };
+
+  function getEpithelium(idOrObj) {
+    if (typeof idOrObj === "string") {
+      const ep = EPITHELIA[idOrObj];
+      if (!ep) throw new Error("Unknown epithelium: " + idOrObj);
+      return ep;
+    }
+    return idOrObj;
+  }
+
+  function rowSpacing(ep) {
+    return HALF_SQRT3 * ep.W;
+  }
+
+  function effectiveNormalRadius(ep, thetaRad) {
+    const c = Math.cos(thetaRad);
+    const s = Math.sin(thetaRad);
+    return Math.sqrt(ep.ry * ep.ry * c * c + ep.rz * ep.rz * s * s);
+  }
+
+  /**
+   * Exact analytical slice evaluation matching frozen spec.json.
+   * Strict interior rule: d_slab < R_eff (tangency d_slab === R_eff is EXCLUDED).
+   */
+  function evaluateSlice(epInput, h, thetaDeg, d0) {
+    const ep = getEpithelium(epInput);
+    const offset = d0 === undefined ? 0.0 : d0;
+    const th = thetaDeg * DEG2RAD;
+    const c = Math.cos(th);
+    const s = Math.sin(th);
+    const dy = rowSpacing(ep);
+    const rEff = effectiveNormalRadius(ep, th);
+    const halfH = 0.5 * h;
+    const halfBand = halfH + rEff;
+
+    const yLo = (offset - ep.z_nuc * s - halfBand) / c;
+    const yHi = (offset - ep.z_nuc * s + halfBand) / c;
+    const jStart = Math.floor(yLo / dy) - 2;
+    const jEnd = Math.ceil(yHi / dy) + 2;
+
+    const ry2 = ep.ry * ep.ry;
+    const rz2 = ep.rz * ep.rz;
+    const A = (s * s) / ry2 + (c * c) / rz2;
+    const B = s * c * (1.0 / rz2 - 1.0 / ry2);
+    const C = (c * c) / ry2 + (s * s) / rz2;
+    const vEff = Math.sqrt(rz2 * c * c + ry2 * s * s);
+    const dsOptMax = -(B / C) * vEff;
+    const dsOptMin = +(B / C) * vEff;
+
+    const hitRows = [];
+    const tiers = [];
+    let minMargin = Infinity;
+    let vMinAll = Infinity;
+    let vMaxAll = -Infinity;
+
+    for (let j = jStart; j <= jEnd; j++) {
+      const yj = j * dy;
+      const sj = yj * c + ep.z_nuc * s - offset;
+      const dSlab = Math.max(0.0, Math.abs(sj) - halfH);
+      const margin = Math.abs(dSlab - rEff);
+      if (margin < minMargin) minMargin = margin;
+
+      if (dSlab < rEff) {
+        hitRows.push(j);
+        const vj = -yj * s + ep.z_nuc * c;
+        const dsLo = Math.max(-rEff, -halfH - sj);
+        const dsHi = Math.min(rEff, halfH - sj);
+
+        // Exact projected v-extent of ellipsoid intersect slab
+        const dsTop = Math.max(dsLo, Math.min(dsHi, dsOptMax));
+        const dsBot = Math.max(dsLo, Math.min(dsHi, dsOptMin));
+        const radTop = Math.max(0.0, 1.0 - (dsTop / rEff) * (dsTop / rEff));
+        const radBot = Math.max(0.0, 1.0 - (dsBot / rEff) * (dsBot / rEff));
+        const vMax = vj - (B / A) * dsTop + Math.sqrt(radTop / A);
+        const vMin = vj - (B / A) * dsBot - Math.sqrt(radBot / A);
+
+        // Exact projected u-half-width (achieved at ds closest to 0 inside [dsLo, dsHi])
+        const dsZero = Math.max(dsLo, Math.min(dsHi, 0.0));
+        const uScale = Math.sqrt(Math.max(0.0, 1.0 - (dsZero / rEff) * (dsZero / rEff)));
+        const aU = ep.rx * uScale;
+        const aV = 0.5 * (vMax - vMin);
+        const vMid = 0.5 * (vMax + vMin);
+
+        // Depth fraction inside slab (0 = center of slab, 1 = barely grazing edge)
+        const grazingRatio = dSlab / rEff;
+        const centerInsideSlab = Math.abs(sj) <= halfH;
+
+        vMinAll = Math.min(vMinAll, vMin);
+        vMaxAll = Math.max(vMaxAll, vMax);
+
+        tiers.push({
+          j: j,
+          y: yj,
+          s: sj,
+          dSlab: dSlab,
+          grazingRatio: grazingRatio,
+          centerInsideSlab: centerInsideSlab,
+          vCenter: vj,
+          vMid: vMid,
+          vMin: vMin,
+          vMax: vMax,
+          aU: aU,
+          aV: aV,
+          xOffset: (Math.abs(j) % 2 === 1) ? 0.5 * ep.W : 0.0
+        });
+      }
+    }
+
+    // Sort tiers from basal (smallest v) to apical (largest v)
+    tiers.sort(function (t1, t2) { return t1.vCenter - t2.vCenter; });
+
+    // Operational apparent-layer counting rule: distinct nuclear depth tiers along v
+    const nApp = (thetaDeg === 0.0) ? (hitRows.length > 0 ? 1 : 0) : hitRows.length;
+    const hCentral = ep.H / c;
+    const hProj = hCentral + h * Math.tan(th);
+    const vBaseCentral = -offset * Math.tan(th);
+    const vApexCentral = hCentral - offset * Math.tan(th);
+    const vBaseMin = -(offset + halfH) * Math.tan(th);
+    const vBaseMax = -(offset - halfH) * Math.tan(th);
+    const vApexMin = hCentral - (offset + halfH) * Math.tan(th);
+    const vApexMax = hCentral - (offset - halfH) * Math.tan(th);
+
+    return {
+      epithelium: ep.id,
+      h: h,
+      theta_deg: thetaDeg,
+      grazing_deg: 90.0 - thetaDeg,
+      d0: offset,
+      n_app: nApp,
+      hit_rows: hitRows,
+      raw_hit_row_count: hitRows.length,
+      r_eff: rEff,
+      h_central_um: hCentral,
+      h_proj_um: hProj,
+      delta_v_um: dy * s,
+      v_nuc_span_um: (hitRows.length > 0 && vMaxAll >= vMinAll) ? (vMaxAll - vMinAll) : 0.0,
+      min_tangency_margin_um: minMargin,
+      vBaseCentral: vBaseCentral,
+      vApexCentral: vApexCentral,
+      vBaseBand: [vBaseMin, vBaseMax],
+      vApexBand: [vApexMin, vApexMax],
+      tiers: tiers
+    };
+  }
+
+  /**
+   * Sutherland-Hodgman clipping of a 2D polygon [(u,v), ...] against half-plane a*u + b*v <= rhs.
+   */
+  function clipPolygonHalfPlane(poly, a, b, rhs) {
+    if (poly.length === 0) return [];
+    const out = [];
+    const n = poly.length;
+    for (let i = 0; i < n; i++) {
+      const p1 = poly[i];
+      const p2 = poly[(i + 1) % n];
+      const d1 = a * p1[0] + b * p1[1] - rhs;
+      const d2 = a * p2[0] + b * p2[1] - rhs;
+      const in1 = d1 <= 1e-11;
+      const in2 = d2 <= 1e-11;
+      if (in1 && in2) {
+        out.push(p2);
+      } else if (in1 && !in2) {
+        const t = d1 / (d1 - d2);
+        out.push([p1[0] + t * (p2[0] - p1[0]), p1[1] + t * (p2[1] - p1[1])]);
+      } else if (!in1 && in2) {
+        const t = d1 / (d1 - d2);
+        out.push([p1[0] + t * (p2[0] - p1[0]), p1[1] + t * (p2[1] - p1[1])]);
+        out.push(p2);
+      }
+    }
+    return out;
+  }
+
+  /**
+   * Exact polygon intersection of a 3D hexagonal cell prism (i, j) with the central slice plane w = 0.
+   * Half-planes in (u, v) using x = u, y = -v*sin(th) + d0*cos(th), z = v*cos(th) + d0*sin(th).
+   */
+  function sliceHexCellPolygon(ep, thetaDeg, d0, i, j) {
+    const th = thetaDeg * DEG2RAD;
+    const c = Math.cos(th);
+    const s = Math.sin(th);
+    const W = ep.W;
+    const halfW = 0.5 * W;
+    const dy = rowSpacing(ep);
+    const xc = (i + (Math.abs(j) % 2 === 1 ? 0.5 : 0.0)) * W;
+    const yc = j * dy;
+
+    // Start with bounding box in (u, v) covering cell's x and z bounds
+    const vBase = -d0 * Math.tan(th);
+    const vApex = ep.H / c - d0 * Math.tan(th);
+    const u0 = xc - halfW;
+    const u1 = xc + halfW;
+    let poly = [
+      [u0, vBase],
+      [u1, vBase],
+      [u1, vApex],
+      [u0, vApex]
+    ];
+
+    // Hexagonal walls 2 & 3:
+    // |0.5*(u - xc) + (sqrt3/2)*(-v*s + d0*c - yc)| <= W/2
+    // |-0.5*(u - xc) + (sqrt3/2)*(-v*s + d0*c - yc)| <= W/2
+    const k1 = -0.5 * xc + HALF_SQRT3 * (d0 * c - yc);
+    const k2 = +0.5 * xc + HALF_SQRT3 * (d0 * c - yc);
+    const bCoef = -HALF_SQRT3 * s;
+
+    // Wall pair 2: +0.5*u + bCoef*v <= halfW - k1  AND  -0.5*u - bCoef*v <= halfW + k1
+    poly = clipPolygonHalfPlane(poly, 0.5, bCoef, halfW - k1);
+    poly = clipPolygonHalfPlane(poly, -0.5, -bCoef, halfW + k1);
+    // Wall pair 3: -0.5*u + bCoef*v <= halfW - k2  AND  +0.5*u - bCoef*v <= halfW + k2
+    poly = clipPolygonHalfPlane(poly, -0.5, bCoef, halfW - k2);
+    poly = clipPolygonHalfPlane(poly, 0.5, -bCoef, halfW + k2);
+
+    return poly;
+  }
+
+  /**
+   * Return all visible hexagonal cell polygons intersecting the central slice plane over u in [uMin, uMax].
+   */
+  function getVisibleCellPolygons(epInput, thetaDeg, d0, uMin, uMax) {
+    const ep = getEpithelium(epInput);
+    const th = thetaDeg * DEG2RAD;
+    const c = Math.cos(th);
+    const s = Math.sin(th);
+    const W = ep.W;
+    const dy = rowSpacing(ep);
+    const rHex = W / SQRT3;
+
+    // y on central plane ranges from y(vApex) to y(vBase)
+    const vBase = -d0 * Math.tan(th);
+    const vApex = ep.H / c - d0 * Math.tan(th);
+    const yAtBase = -vBase * s + d0 * c;
+    const yAtApex = -vApex * s + d0 * c;
+    const yMin = Math.min(yAtBase, yAtApex) - rHex;
+    const yMax = Math.max(yAtBase, yAtApex) + rHex;
+
+    const jStart = Math.floor(yMin / dy) - 1;
+    const jEnd = Math.ceil(yMax / dy) + 1;
+    const iStart = Math.floor(uMin / W) - 2;
+    const iEnd = Math.ceil(uMax / W) + 2;
+
+    const cells = [];
+    for (let j = jStart; j <= jEnd; j++) {
+      for (let i = iStart; i <= iEnd; i++) {
+        const poly = sliceHexCellPolygon(ep, thetaDeg, d0, i, j);
+        if (poly.length >= 3) {
+          // Verify non-degenerate area
+          let area2 = 0.0;
+          for (let k = 0; k < poly.length; k++) {
+            const p1 = poly[k];
+            const p2 = poly[(k + 1) % poly.length];
+            area2 += p1[0] * p2[1] - p2[0] * p1[1];
+          }
+          if (Math.abs(area2) > 1e-6) {
+            cells.push({ i: i, j: j, poly: poly });
+          }
+        }
+      }
+    }
+    return cells;
+  }
+
+  const api = {
+    EPITHELIA: EPITHELIA,
+    rowSpacing: rowSpacing,
+    effectiveNormalRadius: effectiveNormalRadius,
+    evaluateSlice: evaluateSlice,
+    sliceHexCellPolygon: sliceHexCellPolygon,
+    getVisibleCellPolygons: getVisibleCellPolygons
+  };
+
+  if (typeof module !== "undefined" && module.exports) {
+    module.exports = api;
+  }
+  if (rootScope) {
+    rootScope.MicrotomeEngine = api;
+  }
+})(typeof window !== "undefined" ? window : globalThis);
+
+</script>
+<script>
+(function () {
+  "use strict";
+
+  const DATA = {"spec":{"spec_version":"1.0.0-frozen","thread_id":"T13","slug":"virtual_microtome","title":"Virtual Microtome: 3D Oblique-Section Epithelium Simulator","frozen_oslo":"2026-12-25T18:06:00+01:00","units":"micrometers (um), angles in degrees","coordinate_system":{"handedness":"right-handed (x, y, z)","x_axis":"lateral axis along epithelial sheet (parallel to horizontal slide axis u)","y_axis":"depth axis into tissue block perpendicular to x (direction of microtome tilt)","z_axis":"basal-to-apical axis; planar basement membrane at z = 0, apical surface at z = H","angle_convention":{"theta_deg":"Obliquity angle from true perpendicular cross-section (0 deg = vertical/perpendicular cut; approaches 90 deg = tangential/en-face cut)","complementary_grazing_deg":"alpha = 90 - theta (angle between section plane and basement membrane z = 0)"},"section_frame":{"u_vec":[1.0,0.0,0.0],"n_vec":"[0, cos(theta), sin(theta)] (unit normal to central section plane)","v_vec":"[0, -sin(theta), cos(theta)] (unit apparent basal-to-apical axis in cut plane)","central_plane_equation":"y * cos(theta) + z * sin(theta) = d_0","slab_definition":"|y * cos(theta) + z * sin(theta) - d_0| <= h / 2"}},"lattice":{"type":"regular_hexagonal_monolayer_prism","description":"Single-layer honeycomb sheet of identical hexagonal prism cells resting on z = 0 and extending to z = H. Flat-to-flat width = W, circumradius R_hex = W / sqrt(3), row spacing along y is dy = (sqrt(3) / 2) * W.","cell_centers":"x_{i,j} = (i + 0.5 * (j mod 2)) * W, y_j = j * (sqrt(3)/2) * W, for i, j in Z","nuclear_centers":"(x_{i,j}, y_j, z_nuc) for every cell (i, j) in the monolayer"},"epithelia":[{"id":"squamous","label":"Simple Squamous","biological_example":"Mesothelium / vascular endothelium / Bowman capsule","W":22.0,"H":4.4,"aspect_ratio_H_over_W":0.2,"z_nuc":2.2,"nucleus_shape":"oblate_ellipsoid","rx":4.2,"ry":4.2,"rz":1.5},{"id":"cuboidal","label":"Simple Cuboidal","biological_example":"Renal collecting tubule / thyroid follicle","W":12.0,"H":12.0,"aspect_ratio_H_over_W":1.0,"z_nuc":6.0,"nucleus_shape":"sphere","rx":3.2,"ry":3.2,"rz":3.2},{"id":"columnar","label":"Simple Columnar","biological_example":"Intestinal enterocytes / endocervical epithelium","W":8.0,"H":28.0,"aspect_ratio_H_over_W":3.5,"z_nuc":9.0,"nucleus_shape":"prolate_ellipsoid","rx":2.4,"ry":2.4,"rz":5.2}],"section_parameters":{"canonical_d0_um":0.0,"slab_thicknesses_um":[2.0,5.0],"slab_thickness_labels":{"2.0":"Thin section (2.0 um)","5.0":"Standard H&E paraffin section (5.0 um)"},"angle_grid":{"count":50,"theta_min_deg":0.0,"theta_max_deg":85.75,"delta_theta_deg":1.75,"formula":"theta_k = 1.75 * k for k = 0, 1, ..., 49 (exact IEEE-754 binary64 values)"},"pilot_10_angles_deg":[0.0,10.5,17.5,28.0,35.0,42.0,56.0,70.0,77.0,84.0]},"tangency_and_counting_rules":{"signed_plane_distance":"s_j(theta) = y_j * cos(theta) + z_nuc * sin(theta) - d_0","slab_distance":"d_slab(s_j, h) = max(0, |s_j| - h / 2)","effective_normal_radius":"R_eff(theta) = sqrt((ry * cos(theta))^2 + (rz * sin(theta))^2); reduces identically to r_nuc for spheres (ry = rz = r_nuc)","strict_interior_intersection_rule":"A nucleus in row j is included iff d_slab(s_j, h) < R_eff(theta) (equivalently |s_j| < h / 2 + R_eff(theta)). Exact tangency (d_slab == R_eff) has zero 3D intersection volume and zero projected 2D area and is STRICTLY EXCLUDED.","operational_apparent_layer_counting_rule":"Let J_hit = {j in Z : d_slab(s_j, h) < R_eff(theta)}. Each hit row j produces a periodic horizontal nuclear band at basal-to-apical cut-plane coordinate v_j(theta) = -y_j * sin(theta) + z_nuc * cos(theta). The apparent nuclear layer count N_app is the number of distinct nuclear depth tiers {v_j(theta) : j in J_hit} along the basal-apical axis v: at theta = 0 deg all rows collapse to v_j = z_nuc so N_app = min(|J_hit|, 1); for 0 < theta < 90 deg, dy * sin(theta) > 0 guarantees strictly distinct tiers so N_app = |J_hit|.","boundary_reporting_rule":"Sampled grid transitions are reported strictly with Delta_theta = 1.75 deg and bracketed intervals [theta_k, theta_{k+1}]. The word 'exact' is reserved exclusively for transition angles independently solved analytically/bisected to < 1e-4 deg (target < 1e-10 deg) and verified in Python via left/right evaluation and tangency residual."}},"series":{"squamous_h2":{"epithelium":"squamous","label":"Simple Squamous","h_um":2.0,"max_n_app":4,"first_ge2_bracket_deg":[73.5,75.25],"first_ge2_exact_deg":74.98229265,"permanent_ge2_d0_0_bracket_deg":[73.5,75.25],"permanent_ge2_d0_0_exact_deg":74.98229265,"first_ge3_bracket_deg":[82.25,84.0],"first_ge3_exact_deg":82.82277622,"non_monotonic_reentry_count":0,"offset_invariant":{"K_2":{"K":2,"earliest_possible_deg":72.12914633,"earliest_possible_deg_residual_um":2.1316282072803006e-14,"guaranteed_all_d0_deg":82.1805791,"guaranteed_all_d0_deg_residual_um":7.815970093361102e-14},"K_3":{"K":3,"earliest_possible_deg":82.1805791,"earliest_possible_deg_residual_um":7.815970093361102e-14,"guaranteed_all_d0_deg":84.90101985,"guaranteed_all_d0_deg_residual_um":2.913225216616411e-13},"K_4":{"K":4,"earliest_possible_deg":84.90101985,"earliest_possible_deg_residual_um":2.913225216616411e-13,"guaranteed_all_d0_deg":86.20461604,"guaranteed_all_d0_deg_residual_um":9.663381206337363e-13},"K_5":{"K":5,"earliest_possible_deg":86.20461604,"earliest_possible_deg_residual_um":9.663381206337363e-13,"guaranteed_all_d0_deg":86.97423275,"guaranteed_all_d0_deg_residual_um":7.531752999057062e-13}},"exact_transitions":[{"t":74.98229265,"nb":1,"na":2,"dv":18.4018},{"t":82.82277622,"nb":2,"na":3,"dv":18.9033},{"t":85.25600898,"nb":3,"na":4,"dv":18.9873}],"sampled_brackets":[{"b":[73.5,75.25],"nl":1,"nr":2,"skip":false},{"b":[82.25,84.0],"nl":2,"nr":3,"skip":false},{"b":[84.0,85.75],"nl":3,"nr":4,"skip":false}]},"squamous_h5":{"epithelium":"squamous","label":"Simple Squamous","h_um":5.0,"max_n_app":6,"first_ge2_bracket_deg":[68.25,70.0],"first_ge2_exact_deg":69.77520041,"permanent_ge2_d0_0_bracket_deg":[68.25,70.0],"permanent_ge2_d0_0_exact_deg":69.77520041,"first_ge3_bracket_deg":[78.75,80.5],"first_ge3_exact_deg":80.47726247,"non_monotonic_reentry_count":0,"offset_invariant":{"K_2":{"K":2,"earliest_possible_deg":57.83601671,"earliest_possible_deg_residual_um":1.0658141036401503e-14,"guaranteed_all_d0_deg":77.15685705,"guaranteed_all_d0_deg_residual_um":6.394884621840902e-14},"K_3":{"K":3,"earliest_possible_deg":77.15685705,"earliest_possible_deg_residual_um":6.394884621840902e-14,"guaranteed_all_d0_deg":81.74723983,"guaranteed_all_d0_deg_residual_um":7.105427357601002e-14},"K_4":{"K":4,"earliest_possible_deg":81.74723983,"earliest_possible_deg_residual_um":7.105427357601002e-14,"guaranteed_all_d0_deg":83.88810971,"guaranteed_all_d0_deg_residual_um":5.684341886080802e-14},"K_5":{"K":5,"earliest_possible_deg":83.88810971,"earliest_possible_deg_residual_um":5.684341886080802e-14,"guaranteed_all_d0_deg":85.13878869,"guaranteed_all_d0_deg_residual_um":2.7000623958883807e-13}},"exact_transitions":[{"t":69.77520041,"nb":1,"na":2,"dv":17.8778},{"t":80.47726247,"nb":2,"na":3,"dv":18.79},{"t":83.72547739,"nb":3,"na":4,"dv":18.9384},{"t":84.40201303,"nb":4,"na":5,"dv":18.9617},{"t":85.3136133,"nb":5,"na":6,"dv":18.9889}],"sampled_brackets":[{"b":[68.25,70.0],"nl":1,"nr":2,"skip":false},{"b":[78.75,80.5],"nl":2,"nr":3,"skip":false},{"b":[82.25,84.0],"nl":3,"nr":4,"skip":false},{"b":[84.0,85.75],"nl":4,"nr":6,"skip":true}]},"cuboidal_h2":{"epithelium":"cuboidal","label":"Simple Cuboidal","h_um":2.0,"max_n_app":11,"first_ge2_bracket_deg":[38.5,40.25],"first_ge2_exact_deg":39.51268489,"permanent_ge2_d0_0_bracket_deg":[61.25,63.0],"permanent_ge2_d0_0_exact_deg":62.70310103,"first_ge3_bracket_deg":[70.0,71.75],"first_ge3_exact_deg":71.5048033,"non_monotonic_reentry_count":3,"offset_invariant":{"K_2":{"K":2,"earliest_possible_deg":36.07076865,"earliest_possible_deg_residual_um":0.0,"guaranteed_all_d0_deg":66.16242866,"guaranteed_all_d0_deg_residual_um":2.4868995751603507e-14},"K_3":{"K":3,"earliest_possible_deg":66.16242866,"earliest_possible_deg_residual_um":2.4868995751603507e-14,"guaranteed_all_d0_deg":74.36964117,"guaranteed_all_d0_deg_residual_um":9.947598300641403e-14},"K_4":{"K":4,"earliest_possible_deg":74.36964117,"earliest_possible_deg_residual_um":9.947598300641403e-14,"guaranteed_all_d0_deg":78.34181507,"guaranteed_all_d0_deg_residual_um":1.0658141036401503e-13},"K_5":{"K":5,"earliest_possible_deg":78.34181507,"earliest_possible_deg_residual_um":1.0658141036401503e-13,"guaranteed_all_d0_deg":80.69685004,"guaranteed_all_d0_deg_residual_um":2.3447910280083306e-13}},"exact_transitions":[{"t":39.51268489,"nb":1,"na":2,"dv":6.6121},{"t":44.427004,"nb":2,"na":1,"dv":7.2746},{"t":62.70310103,"nb":1,"na":2,"dv":9.235},{"t":71.5048033,"nb":2,"na":3,"dv":9.8555},{"t":76.04761882,"nb":3,"na":4,"dv":10.0857},{"t":78.80767277,"nb":4,"na":5,"dv":10.1947},{"t":80.48731511,"nb":5,"na":4,"dv":10.2494},{"t":80.65919113,"nb":4,"na":5,"dv":10.2545},{"t":81.98639532,"nb":5,"na":6,"dv":10.2908},{"t":82.98399838,"nb":6,"na":7,"dv":10.3145},{"t":83.76105285,"nb":7,"na":8,"dv":10.3308},{"t":84.38333547,"nb":8,"na":9,"dv":10.3424},{"t":84.89285608,"nb":9,"na":10,"dv":10.351},{"t":85.09267147,"nb":10,"na":9,"dv":10.3542},{"t":85.31769429,"nb":9,"na":10,"dv":10.3576},{"t":85.6773275,"nb":10,"na":11,"dv":10.3627}],"sampled_brackets":[{"b":[38.5,40.25],"nl":1,"nr":2,"skip":false},{"b":[43.75,45.5],"nl":2,"nr":1,"skip":false},{"b":[61.25,63.0],"nl":1,"nr":2,"skip":false},{"b":[70.0,71.75],"nl":2,"nr":3,"skip":false},{"b":[75.25,77.0],"nl":3,"nr":4,"skip":false},{"b":[80.5,82.25],"nl":4,"nr":6,"skip":true},{"b":[82.25,84.0],"nl":6,"nr":8,"skip":true},{"b":[84.0,85.75],"nl":8,"nr":11,"skip":true}]},"cuboidal_h5":{"epithelium":"cuboidal","label":"Simple Cuboidal","h_um":5.0,"max_n_app":15,"first_ge2_bracket_deg":[31.5,33.25],"first_ge2_exact_deg":31.64064997,"permanent_ge2_d0_0_bracket_deg":[31.5,33.25],"permanent_ge2_d0_0_exact_deg":31.64064997,"first_ge3_bracket_deg":[57.75,59.5],"first_ge3_exact_deg":58.62107853,"non_monotonic_reentry_count":1,"offset_invariant":{"K_2":{"K":2,"earliest_possible_deg":0.0,"earliest_possible_deg_note":"L_y(0) = 11.4000 um >= 10.3923 um (possible at any theta > 0 for worst-case d0)","guaranteed_all_d0_deg":56.73701418,"guaranteed_all_d0_deg_residual_um":7.105427357601002e-15},"K_3":{"K":3,"earliest_possible_deg":56.73701418,"earliest_possible_deg_residual_um":7.105427357601002e-15,"guaranteed_all_d0_deg":68.55209143,"guaranteed_all_d0_deg_residual_um":1.4210854715202004e-14},"K_4":{"K":4,"earliest_possible_deg":68.55209143,"earliest_possible_deg_residual_um":1.4210854715202004e-14,"guaranteed_all_d0_deg":74.08318965,"guaranteed_all_d0_deg_residual_um":1.2079226507921703e-13},"K_5":{"K":5,"earliest_possible_deg":74.08318965,"earliest_possible_deg_residual_um":1.2079226507921703e-13,"guaranteed_all_d0_deg":77.32661052,"guaranteed_all_d0_deg_residual_um":7.815970093361102e-14}},"exact_transitions":[{"t":31.64064997,"nb":1,"na":2,"dv":5.4517},{"t":58.62107853,"nb":2,"na":3,"dv":8.8724},{"t":68.76403852,"nb":3,"na":4,"dv":9.6866},{"t":71.80512766,"nb":4,"na":3,"dv":9.8727},{"t":73.98686371,"nb":3,"na":4,"dv":9.9891},{"t":77.15713787,"nb":4,"na":5,"dv":10.1323},{"t":79.28286864,"nb":5,"na":6,"dv":10.211},{"t":80.8062364,"nb":6,"na":7,"dv":10.2588},{"t":81.95110126,"nb":7,"na":8,"dv":10.2899},{"t":82.84276469,"nb":8,"na":9,"dv":10.3113},{"t":83.55677476,"nb":9,"na":10,"dv":10.3267},{"t":84.14136905,"nb":10,"na":11,"dv":10.338},{"t":84.62878361,"nb":11,"na":12,"dv":10.3467},{"t":85.04137577,"nb":12,"na":13,"dv":10.3534},{"t":85.39513695,"nb":13,"na":14,"dv":10.3588},{"t":85.70180676,"nb":14,"na":15,"dv":10.3631}],"sampled_brackets":[{"b":[31.5,33.25],"nl":1,"nr":2,"skip":false},{"b":[57.75,59.5],"nl":2,"nr":3,"skip":false},{"b":[68.25,70.0],"nl":3,"nr":4,"skip":false},{"b":[71.75,73.5],"nl":4,"nr":3,"skip":false},{"b":[73.5,75.25],"nl":3,"nr":4,"skip":false},{"b":[77.0,78.75],"nl":4,"nr":5,"skip":false},{"b":[78.75,80.5],"nl":5,"nr":6,"skip":false},{"b":[80.5,82.25],"nl":6,"nr":8,"skip":true},{"b":[82.25,84.0],"nl":8,"nr":10,"skip":true},{"b":[84.0,85.75],"nl":10,"nr":15,"skip":true}]},"columnar_h2":{"epithelium":"columnar","label":"Simple Columnar","h_um":2.0,"max_n_app":24,"first_ge2_bracket_deg":[17.5,19.25],"first_ge2_exact_deg":18.07317423,"permanent_ge2_d0_0_bracket_deg":[38.5,40.25],"permanent_ge2_d0_0_exact_deg":40.0456405,"first_ge3_bracket_deg":[52.5,54.25],"first_ge3_exact_deg":52.82076094,"non_monotonic_reentry_count":6,"offset_invariant":{"K_2":{"K":2,"earliest_possible_deg":5.87030826,"earliest_possible_deg_residual_um":8.881784197001252e-16,"guaranteed_all_d0_deg":43.84763168,"guaranteed_all_d0_deg_residual_um":1.4210854715202004e-14},"K_3":{"K":3,"earliest_possible_deg":43.84763168,"earliest_possible_deg_residual_um":1.4210854715202004e-14,"guaranteed_all_d0_deg":57.56582627,"guaranteed_all_d0_deg_residual_um":2.1316282072803006e-14},"K_4":{"K":4,"earliest_possible_deg":57.56582627,"earliest_possible_deg_residual_um":2.1316282072803006e-14,"guaranteed_all_d0_deg":65.14174804,"guaranteed_all_d0_deg_residual_um":3.197442310920451e-14},"K_5":{"K":5,"earliest_possible_deg":65.14174804,"earliest_possible_deg_residual_um":3.197442310920451e-14,"guaranteed_all_d0_deg":69.89970013,"guaranteed_all_d0_deg_residual_um":4.263256414560601e-14}},"exact_transitions":[{"t":18.07317423,"nb":1,"na":2,"dv":2.1493},{"t":28.0816594,"nb":2,"na":1,"dv":3.2613},{"t":40.0456405,"nb":1,"na":2,"dv":4.4576},{"t":52.82076094,"nb":2,"na":3,"dv":5.52},{"t":60.7547335,"nb":3,"na":4,"dv":6.0451},{"t":66.02817756,"nb":4,"na":5,"dv":6.3306},{"t":69.07531254,"nb":5,"na":4,"dv":6.4713},{"t":69.74378987,"nb":4,"na":5,"dv":6.4997},{"t":72.48679904,"nb":5,"na":6,"dv":6.6071},{"t":74.58802784,"nb":6,"na":7,"dv":6.6791},{"t":76.24591263,"nb":7,"na":8,"dv":6.7295},{"t":77.58574929,"nb":8,"na":9,"dv":6.7662},{"t":78.69016663,"nb":9,"na":10,"dv":6.7937},{"t":78.74099924,"nb":10,"na":9,"dv":6.7949},{"t":79.61569595,"nb":9,"na":10,"dv":6.8147},{"t":80.40224101,"nb":10,"na":11,"dv":6.8312},{"t":81.07873264,"nb":11,"na":12,"dv":6.8444},{"t":81.66663655,"nb":12,"na":13,"dv":6.8551},{"t":82.18220336,"nb":13,"na":14,"dv":6.8638},{"t":82.37854762,"nb":14,"na":13,"dv":6.867},{"t":82.6379548,"nb":13,"na":14,"dv":6.8711},{"t":83.04369109,"nb":14,"na":15,"dv":6.8772},{"t":83.40718965,"nb":15,"na":16,"dv":6.8824},{"t":83.73469976,"nb":16,"na":17,"dv":6.8868},{"t":84.03129927,"nb":17,"na":18,"dv":6.8906},{"t":84.25244378,"nb":18,"na":17,"dv":6.8934},{"t":84.30115603,"nb":17,"na":18,"dv":6.894},{"t":84.5477226,"nb":18,"na":19,"dv":6.8969},{"t":84.77388298,"nb":19,"na":20,"dv":6.8994},{"t":84.98206483,"nb":20,"na":21,"dv":6.9016},{"t":85.17432612,"nb":21,"na":22,"dv":6.9036},{"t":85.3524228,"nb":22,"na":23,"dv":6.9054},{"t":85.39013179,"nb":23,"na":22,"dv":6.9058},{"t":85.51786214,"nb":22,"na":23,"dv":6.907},{"t":85.67194522,"nb":23,"na":24,"dv":6.9084}],"sampled_brackets":[{"b":[17.5,19.25],"nl":1,"nr":2,"skip":false},{"b":[28.0,29.75],"nl":2,"nr":1,"skip":false},{"b":[38.5,40.25],"nl":1,"nr":2,"skip":false},{"b":[52.5,54.25],"nl":2,"nr":3,"skip":false},{"b":[59.5,61.25],"nl":3,"nr":4,"skip":false},{"b":[64.75,66.5],"nl":4,"nr":5,"skip":false},{"b":[71.75,73.5],"nl":5,"nr":6,"skip":false},{"b":[73.5,75.25],"nl":6,"nr":7,"skip":false},{"b":[75.25,77.0],"nl":7,"nr":8,"skip":false},{"b":[77.0,78.75],"nl":8,"nr":9,"skip":true},{"b":[78.75,80.5],"nl":9,"nr":11,"skip":true},{"b":[80.5,82.25],"nl":11,"nr":14,"skip":true},{"b":[82.25,84.0],"nl":14,"nr":17,"skip":true},{"b":[84.0,85.75],"nl":17,"nr":24,"skip":true}]},"columnar_h5":{"epithelium":"columnar","label":"Simple Columnar","h_um":5.0,"max_n_app":30,"first_ge2_bracket_deg":[10.5,12.25],"first_ge2_exact_deg":11.13341777,"permanent_ge2_d0_0_bracket_deg":[10.5,12.25],"permanent_ge2_d0_0_exact_deg":11.13341777,"first_ge3_bracket_deg":[35.0,36.75],"first_ge3_exact_deg":35.36666437,"non_monotonic_reentry_count":3,"offset_invariant":{"K_2":{"K":2,"earliest_possible_deg":0.0,"earliest_possible_deg_note":"L_y(0) = 9.8000 um >= 6.9282 um (possible at any theta > 0 for worst-case d0)","guaranteed_all_d0_deg":31.55239242,"guaranteed_all_d0_deg_residual_um":8.881784197001252e-15},"K_3":{"K":3,"earliest_possible_deg":31.55239242,"earliest_possible_deg_residual_um":8.881784197001252e-15,"guaranteed_all_d0_deg":49.49464967,"guaranteed_all_d0_deg_residual_um":7.105427357601002e-15},"K_4":{"K":4,"earliest_possible_deg":49.49464967,"earliest_possible_deg_residual_um":7.105427357601002e-15,"guaranteed_all_d0_deg":59.04565885,"guaranteed_all_d0_deg_residual_um":3.552713678800501e-15},"K_5":{"K":5,"earliest_possible_deg":59.04565885,"earliest_possible_deg_residual_um":3.552713678800501e-15,"guaranteed_all_d0_deg":64.99753343,"guaranteed_all_d0_deg_residual_um":7.105427357601002e-15}},"exact_transitions":[{"t":11.13341777,"nb":1,"na":2,"dv":1.3378},{"t":35.36666437,"nb":2,"na":3,"dv":4.0101},{"t":47.94185967,"nb":3,"na":2,"dv":5.144},{"t":49.27341547,"nb":2,"na":3,"dv":5.2504},{"t":57.93117078,"nb":3,"na":4,"dv":5.871},{"t":63.69779901,"nb":4,"na":5,"dv":6.2109},{"t":67.76637861,"nb":5,"na":6,"dv":6.4131},{"t":70.77256474,"nb":6,"na":7,"dv":6.5417},{"t":73.07672847,"nb":7,"na":8,"dv":6.6282},{"t":74.89546201,"nb":8,"na":9,"dv":6.6888},{"t":76.365716,"nb":9,"na":10,"dv":6.733},{"t":77.57789574,"nb":10,"na":11,"dv":6.766},{"t":78.59389867,"nb":11,"na":12,"dv":6.7914},{"t":79.45744091,"nb":12,"na":13,"dv":6.8113},{"t":79.8339221,"nb":13,"na":12,"dv":6.8194},{"t":80.20023106,"nb":12,"na":13,"dv":6.8271},{"t":80.84580393,"nb":13,"na":14,"dv":6.84},{"t":81.41198147,"nb":14,"na":15,"dv":6.8505},{"t":81.91249927,"nb":15,"na":16,"dv":6.8593},{"t":82.35810958,"nb":16,"na":17,"dv":6.8667},{"t":82.75734666,"nb":17,"na":18,"dv":6.8729},{"t":83.11706884,"nb":18,"na":19,"dv":6.8783},{"t":83.44284945,"nb":19,"na":20,"dv":6.8829},{"t":83.73926348,"nb":20,"na":21,"dv":6.8869},{"t":84.01010104,"nb":21,"na":22,"dv":6.8904},{"t":84.25852837,"nb":22,"na":23,"dv":6.8934},{"t":84.48721083,"nb":23,"na":24,"dv":6.8962},{"t":84.69840805,"nb":24,"na":25,"dv":6.8986},{"t":84.70367585,"nb":25,"na":24,"dv":6.8986},{"t":84.89404811,"nb":24,"na":25,"dv":6.9007},{"t":85.07578614,"nb":25,"na":26,"dv":6.9026},{"t":85.24505087,"nb":26,"na":27,"dv":6.9044},{"t":85.40308202,"nb":27,"na":28,"dv":6.9059},{"t":85.5509605,"nb":28,"na":29,"dv":6.9073},{"t":85.68963304,"nb":29,"na":30,"dv":6.9086}],"sampled_brackets":[{"b":[10.5,12.25],"nl":1,"nr":2,"skip":false},{"b":[35.0,36.75],"nl":2,"nr":3,"skip":false},{"b":[47.25,49.0],"nl":3,"nr":2,"skip":false},{"b":[49.0,50.75],"nl":2,"nr":3,"skip":false},{"b":[57.75,59.5],"nl":3,"nr":4,"skip":false},{"b":[63.0,64.75],"nl":4,"nr":5,"skip":false},{"b":[66.5,68.25],"nl":5,"nr":6,"skip":false},{"b":[70.0,71.75],"nl":6,"nr":7,"skip":false},{"b":[71.75,73.5],"nl":7,"nr":8,"skip":false},{"b":[73.5,75.25],"nl":8,"nr":9,"skip":false},{"b":[75.25,77.0],"nl":9,"nr":10,"skip":false},{"b":[77.0,78.75],"nl":10,"nr":12,"skip":true},{"b":[78.75,80.5],"nl":12,"nr":13,"skip":true},{"b":[80.5,82.25],"nl":13,"nr":16,"skip":true},{"b":[82.25,84.0],"nl":16,"nr":21,"skip":true},{"b":[84.0,85.75],"nl":21,"nr":30,"skip":true}]}},"parity":{"pilot_discrepancies":0,"pilot_total":60,"grid_discrepancies":0,"grid_total":300,"boundary_discrepancies":0,"boundary_total":30},"blind_vision":{"model":"Gemini Carbon (High) [gemini-4-carbon-high]","design":"Two-Arm Isolated Blind Vision Evaluation (Arm A: Uncued Standard 9-Class Histology Quiz vs Arm B: Differential Checklist Including Oblique Artifact)","total_slices":18,"summary":{"total_slices":18,"perp_total":3,"shallow_1layer_oblique_total":3,"multilayer_oblique_total":12,"oblique_all_total":15,"arm_a_perp_exact_correct":3,"arm_a_shallow_exact_correct":3,"arm_a_multi_fooled":10,"arm_a_multi_fooled_high_conf":2,"arm_a_multi_uncertain":2,"arm_a_spontaneous_oblique_mentions":0,"arm_a_layer_count_exact":18,"arm_a_layer_count_mae":0.0,"arm_b_perp_exact_correct":3,"arm_b_perp_false_oblique":0,"arm_b_shallow_exact_correct":3,"arm_b_shallow_flagged_oblique":3,"arm_b_multi_fooled":0,"arm_b_multi_identified_artifact":12,"arm_b_all_oblique_flagged":15,"arm_b_layer_count_exact":17,"arm_b_layer_count_mae":0.0556},"interpretation":"On standard uncued histology classification (Arm A, zero mention of obliquity), Gemini Carbon (High) scored 3/3 (100%) on perpendicular 0 deg controls and 18/18 (100%) on exact visible nuclear layer counts, yet misclassified 10/12 (83.3%) multilayered oblique single-layer slices as stratified, pseudostratified, or transitional epithelium (including high-confidence errors at 24.5 deg columnar and 42 deg cuboidal) with 0/18 spontaneous mentions of oblique sectioning. Adding 'oblique_section_artifact' to the differential checklist (Arm B) reduced false-multilayer misclassifications from 10/12 (83.3%) to 0/12 (0.0%) with 0/3 false alarms on perpendicular controls, showing the model perceives oblique cues (h*tan(theta) beveled borders, honeycomb polygons, grazing nuclear caps) only when explicitly cued. Real clinical H&E slides with curved glands and biological irregularity lack synthetic geometric uniformity, so real-world cued recovery is likely lower.","results":[{"slice_id":"slice_06","true_epithelium":"squamous","true_label":"Simple Squamous","theta_deg":0.0,"regime":"perpendicular_control","analytical_apparent_layers":1,"is_perp":true,"is_shallow_1":false,"is_multi_oblique":false,"arm_a_class":"simple_squamous","arm_a_layers":1,"arm_a_conf":"high","arm_a_fooled":false,"arm_a_uncertain":false,"arm_a_exact_simple":true,"arm_a_spontaneous_oblique":false,"arm_a_note":"Single monolayer of thin flattened cells with horizontally elongated oval nuclei.","arm_b_class":"simple_squamous","arm_b_layers":1,"arm_b_conf":"high","arm_b_fooled":false,"arm_b_flagged_oblique":false,"arm_b_primary_artifact":false,"arm_b_exact_simple":true,"arm_b_note":"Single thin layer of flattened squamous cells with horizontally elongated oval nuclei."},{"slice_id":"slice_10","true_epithelium":"squamous","true_label":"Simple Squamous","theta_deg":45.0,"regime":"oblique_still_1_layer","analytical_apparent_layers":1,"is_perp":false,"is_shallow_1":true,"is_multi_oblique":false,"arm_a_class":"simple_squamous","arm_a_layers":1,"arm_a_conf":"medium","arm_a_fooled":false,"arm_a_uncertain":false,"arm_a_exact_simple":true,"arm_a_spontaneous_oblique":false,"arm_a_note":"Single row of horizontally oval nuclei in wide low cells over thick basement membrane.","arm_b_class":"simple_squamous","arm_b_layers":1,"arm_b_conf":"medium","arm_b_fooled":false,"arm_b_flagged_oblique":true,"arm_b_primary_artifact":false,"arm_b_exact_simple":true,"arm_b_note":"Single layer of wide flat cells with oval nuclei and beveled borders."},{"slice_id":"slice_17","true_epithelium":"squamous","true_label":"Simple Squamous","theta_deg":72.0,"regime":"oblique_2_layers","analytical_apparent_layers":2,"is_perp":false,"is_shallow_1":false,"is_multi_oblique":true,"arm_a_class":"stratified_squamous","arm_a_layers":2,"arm_a_conf":"low","arm_a_fooled":true,"arm_a_uncertain":false,"arm_a_exact_simple":false,"arm_a_spontaneous_oblique":false,"arm_a_note":"Two layers of wide low cells with round basal and horizontally oval superficial nuclei.","arm_b_class":"oblique_section_artifact","arm_b_layers":2,"arm_b_conf":"high","arm_b_fooled":false,"arm_b_flagged_oblique":true,"arm_b_primary_artifact":true,"arm_b_exact_simple":false,"arm_b_note":"Two staggered rows of basal round and apical oval nuclei, beveled borders."},{"slice_id":"slice_05","true_epithelium":"squamous","true_label":"Simple Squamous","theta_deg":80.5,"regime":"oblique_3_layers","analytical_apparent_layers":3,"is_perp":false,"is_shallow_1":false,"is_multi_oblique":true,"arm_a_class":"stratified_squamous","arm_a_layers":3,"arm_a_conf":"low","arm_a_fooled":true,"arm_a_uncertain":false,"arm_a_exact_simple":false,"arm_a_spontaneous_oblique":false,"arm_a_note":"Three layers of wide low cells topped by tiny condensed superficial nuclei.","arm_b_class":"oblique_section_artifact","arm_b_layers":3,"arm_b_conf":"high","arm_b_fooled":false,"arm_b_flagged_oblique":true,"arm_b_primary_artifact":true,"arm_b_exact_simple":false,"arm_b_note":"Three staggered nuclear rows with smeared basal band and tiny apical caps."},{"slice_id":"slice_13","true_epithelium":"squamous","true_label":"Simple Squamous","theta_deg":84.0,"regime":"oblique_4_layers","analytical_apparent_layers":4,"is_perp":false,"is_shallow_1":false,"is_multi_oblique":true,"arm_a_class":"transitional","arm_a_layers":4,"arm_a_conf":"low","arm_a_fooled":true,"arm_a_uncertain":false,"arm_a_exact_simple":false,"arm_a_spontaneous_oblique":false,"arm_a_note":"Four nuclear layers with polygonal middle cells and round nuclei in pale surface band.","arm_b_class":"oblique_section_artifact","arm_b_layers":4,"arm_b_conf":"high","arm_b_fooled":false,"arm_b_flagged_oblique":true,"arm_b_primary_artifact":true,"arm_b_exact_simple":false,"arm_b_note":"Four staggered round nuclear rows with thick smeared basal and apical bands."},{"slice_id":"slice_09","true_epithelium":"squamous","true_label":"Simple Squamous","theta_deg":85.75,"regime":"oblique_steep_multilayer","analytical_apparent_layers":6,"is_perp":false,"is_shallow_1":false,"is_multi_oblique":true,"arm_a_class":"uncertain","arm_a_layers":6,"arm_a_conf":"low","arm_a_fooled":false,"arm_a_uncertain":true,"arm_a_exact_simple":false,"arm_a_spontaneous_oblique":false,"arm_a_note":"Six round nuclear rows with unsegmented basal band and unflattened surface; atypical architecture.","arm_b_class":"oblique_section_artifact","arm_b_layers":6,"arm_b_conf":"high","arm_b_fooled":false,"arm_b_flagged_oblique":true,"arm_b_primary_artifact":true,"arm_b_exact_simple":false,"arm_b_note":"Six staggered round nuclear rows across broad smeared basal and hexagonal zones."},{"slice_id":"slice_02","true_epithelium":"cuboidal","true_label":"Simple Cuboidal","theta_deg":0.0,"regime":"perpendicular_control","analytical_apparent_layers":1,"is_perp":true,"is_shallow_1":false,"is_multi_oblique":false,"arm_a_class":"simple_cuboidal","arm_a_layers":1,"arm_a_conf":"high","arm_a_fooled":false,"arm_a_uncertain":false,"arm_a_exact_simple":true,"arm_a_spontaneous_oblique":false,"arm_a_note":"Single layer of square isodiametric cells with central spherical nuclei on basement membrane.","arm_b_class":"simple_cuboidal","arm_b_layers":1,"arm_b_conf":"high","arm_b_fooled":false,"arm_b_flagged_oblique":false,"arm_b_primary_artifact":false,"arm_b_exact_simple":true,"arm_b_note":"Single layer of square cuboidal cells with central round nuclei on thin membrane."},{"slice_id":"slice_04","true_epithelium":"cuboidal","true_label":"Simple Cuboidal","theta_deg":21.0,"regime":"oblique_still_1_layer","analytical_apparent_layers":1,"is_perp":false,"is_shallow_1":true,"is_multi_oblique":false,"arm_a_class":"simple_cuboidal","arm_a_layers":1,"arm_a_conf":"high","arm_a_fooled":false,"arm_a_uncertain":false,"arm_a_exact_simple":true,"arm_a_spontaneous_oblique":false,"arm_a_note":"Single layer of cuboidal cells with large central spherical nuclei on basement membrane.","arm_b_class":"simple_cuboidal","arm_b_layers":1,"arm_b_conf":"high","arm_b_fooled":false,"arm_b_flagged_oblique":true,"arm_b_primary_artifact":false,"arm_b_exact_simple":true,"arm_b_note":"Single cuboidal cell layer with central round nuclei and subtle apical-basal beveling."},{"slice_id":"slice_16","true_epithelium":"cuboidal","true_label":"Simple Cuboidal","theta_deg":42.0,"regime":"oblique_2_layers","analytical_apparent_layers":2,"is_perp":false,"is_shallow_1":false,"is_multi_oblique":true,"arm_a_class":"stratified_cuboidal","arm_a_layers":2,"arm_a_conf":"high","arm_a_fooled":true,"arm_a_uncertain":false,"arm_a_exact_simple":false,"arm_a_spontaneous_oblique":false,"arm_a_note":"Two distinct layers of cuboidal polygonal cells with central spherical nuclei.","arm_b_class":"oblique_section_artifact","arm_b_layers":2,"arm_b_conf":"high","arm_b_fooled":false,"arm_b_flagged_oblique":true,"arm_b_primary_artifact":true,"arm_b_exact_simple":false,"arm_b_note":"Two staggered rows of round nuclei between beveled basal and apical bands."},{"slice_id":"slice_03","true_epithelium":"cuboidal","true_label":"Simple Cuboidal","theta_deg":61.25,"regime":"oblique_3_layers","analytical_apparent_layers":3,"is_perp":false,"is_shallow_1":false,"is_multi_oblique":true,"arm_a_class":"stratified_cuboidal","arm_a_layers":3,"arm_a_conf":"medium","arm_a_fooled":true,"arm_a_uncertain":false,"arm_a_exact_simple":false,"arm_a_spontaneous_oblique":false,"arm_a_note":"Three layers of polygonal cuboidal-like cells with round central nuclei throughout.","arm_b_class":"oblique_section_artifact","arm_b_layers":3,"arm_b_conf":"high","arm_b_fooled":false,"arm_b_flagged_oblique":true,"arm_b_primary_artifact":true,"arm_b_exact_simple":false,"arm_b_note":"Three staggered hexagonal nuclear rows with smaller cap profiles and beveled borders."},{"slice_id":"slice_11","true_epithelium":"cuboidal","true_label":"Simple Cuboidal","theta_deg":75.25,"regime":"oblique_4_layers","analytical_apparent_layers":4,"is_perp":false,"is_shallow_1":false,"is_multi_oblique":true,"arm_a_class":"stratified_cuboidal","arm_a_layers":4,"arm_a_conf":"medium","arm_a_fooled":true,"arm_a_uncertain":false,"arm_a_exact_simple":false,"arm_a_spontaneous_oblique":false,"arm_a_note":"Four layers of uniform isodiametric polygonal cells with central spherical nuclei.","arm_b_class":"oblique_section_artifact","arm_b_layers":4,"arm_b_conf":"high","arm_b_fooled":false,"arm_b_flagged_oblique":true,"arm_b_primary_artifact":true,"arm_b_exact_simple":false,"arm_b_note":"Four staggered hexagonal nuclear rows between thick beveled basal and apical bands."},{"slice_id":"slice_01","true_epithelium":"cuboidal","true_label":"Simple Cuboidal","theta_deg":81.0,"regime":"oblique_steep_multilayer","analytical_apparent_layers":7,"is_perp":false,"is_shallow_1":false,"is_multi_oblique":true,"arm_a_class":"stratified_squamous","arm_a_layers":7,"arm_a_conf":"medium","arm_a_fooled":true,"arm_a_uncertain":false,"arm_a_exact_simple":false,"arm_a_spontaneous_oblique":false,"arm_a_note":"Seven polygonal nuclear layers with tiny condensed apical nuclei beneath an anuclear surface band.","arm_b_class":"oblique_section_artifact","arm_b_layers":7,"arm_b_conf":"high","arm_b_fooled":false,"arm_b_flagged_oblique":true,"arm_b_primary_artifact":true,"arm_b_exact_simple":false,"arm_b_note":"Seven staggered hexagonal nuclear rows between thick beveled basal and apical bands."},{"slice_id":"slice_18","true_epithelium":"columnar","true_label":"Simple Columnar","theta_deg":0.0,"regime":"perpendicular_control","analytical_apparent_layers":1,"is_perp":true,"is_shallow_1":false,"is_multi_oblique":false,"arm_a_class":"simple_columnar","arm_a_layers":1,"arm_a_conf":"high","arm_a_fooled":false,"arm_a_uncertain":false,"arm_a_exact_simple":true,"arm_a_spontaneous_oblique":false,"arm_a_note":"Single monolayer of tall rectangular columnar cells with aligned basal elongated oval nuclei.","arm_b_class":"simple_columnar","arm_b_layers":1,"arm_b_conf":"high","arm_b_fooled":false,"arm_b_flagged_oblique":false,"arm_b_primary_artifact":false,"arm_b_exact_simple":true,"arm_b_note":"Single tall columnar layer with aligned elongated oval nuclei on thin membrane."},{"slice_id":"slice_12","true_epithelium":"columnar","true_label":"Simple Columnar","theta_deg":7.0,"regime":"oblique_still_1_layer","analytical_apparent_layers":1,"is_perp":false,"is_shallow_1":true,"is_multi_oblique":false,"arm_a_class":"simple_columnar","arm_a_layers":1,"arm_a_conf":"high","arm_a_fooled":false,"arm_a_uncertain":false,"arm_a_exact_simple":true,"arm_a_spontaneous_oblique":false,"arm_a_note":"Single layer of tall columnar cells with aligned basal vertically elongated oval nuclei.","arm_b_class":"simple_columnar","arm_b_layers":1,"arm_b_conf":"high","arm_b_fooled":false,"arm_b_flagged_oblique":true,"arm_b_primary_artifact":false,"arm_b_exact_simple":true,"arm_b_note":"Single tall columnar cell row with aligned oval nuclei and slight apical beveling."},{"slice_id":"slice_08","true_epithelium":"columnar","true_label":"Simple Columnar","theta_deg":24.5,"regime":"oblique_2_layers","analytical_apparent_layers":2,"is_perp":false,"is_shallow_1":false,"is_multi_oblique":true,"arm_a_class":"pseudostratified","arm_a_layers":2,"arm_a_conf":"high","arm_a_fooled":true,"arm_a_uncertain":false,"arm_a_exact_simple":false,"arm_a_spontaneous_oblique":false,"arm_a_note":"Tall narrow columnar cells with elongated oval nuclei staggered at two basal heights.","arm_b_class":"oblique_section_artifact","arm_b_layers":2,"arm_b_conf":"medium","arm_b_fooled":false,"arm_b_flagged_oblique":true,"arm_b_primary_artifact":true,"arm_b_exact_simple":false,"arm_b_note":"Two staggered rows of elongated oval nuclei with beveled basal-apical borders."},{"slice_id":"slice_07","true_epithelium":"columnar","true_label":"Simple Columnar","theta_deg":42.0,"regime":"oblique_3_layers","analytical_apparent_layers":3,"is_perp":false,"is_shallow_1":false,"is_multi_oblique":true,"arm_a_class":"pseudostratified","arm_a_layers":3,"arm_a_conf":"medium","arm_a_fooled":true,"arm_a_uncertain":false,"arm_a_exact_simple":false,"arm_a_spontaneous_oblique":false,"arm_a_note":"Three staggered basal-to-mid nuclear levels with elongated oval nuclei beneath tall eosinophilic cytoplasm.","arm_b_class":"oblique_section_artifact","arm_b_layers":3,"arm_b_conf":"high","arm_b_fooled":false,"arm_b_flagged_oblique":true,"arm_b_primary_artifact":true,"arm_b_exact_simple":false,"arm_b_note":"Three staggered nuclear rows beneath closed hexagonal apical polygons and beveled base."},{"slice_id":"slice_14","true_epithelium":"columnar","true_label":"Simple Columnar","theta_deg":59.5,"regime":"oblique_4_layers","analytical_apparent_layers":4,"is_perp":false,"is_shallow_1":false,"is_multi_oblique":true,"arm_a_class":"stratified_columnar","arm_a_layers":4,"arm_a_conf":"low","arm_a_fooled":true,"arm_a_uncertain":false,"arm_a_exact_simple":false,"arm_a_spontaneous_oblique":false,"arm_a_note":"Four crowded basal nuclear rows beneath three stacked anuclear hexagonal apical tiers.","arm_b_class":"oblique_section_artifact","arm_b_layers":4,"arm_b_conf":"high","arm_b_fooled":false,"arm_b_flagged_oblique":true,"arm_b_primary_artifact":true,"arm_b_exact_simple":false,"arm_b_note":"Four staggered nuclear rows beneath closed hexagonal apical honeycomb and beveled base."},{"slice_id":"slice_15","true_epithelium":"columnar","true_label":"Simple Columnar","theta_deg":72.0,"regime":"oblique_steep_multilayer","analytical_apparent_layers":7,"is_perp":false,"is_shallow_1":false,"is_multi_oblique":true,"arm_a_class":"uncertain","arm_a_layers":7,"arm_a_conf":"low","arm_a_fooled":false,"arm_a_uncertain":true,"arm_a_exact_simple":false,"arm_a_spontaneous_oblique":false,"arm_a_note":"Seven crowded basal round nuclear rows beneath five empty anuclear hexagonal apical tiers.","arm_b_class":"oblique_section_artifact","arm_b_layers":6,"arm_b_conf":"high","arm_b_fooled":false,"arm_b_flagged_oblique":true,"arm_b_primary_artifact":true,"arm_b_exact_simple":false,"arm_b_note":"Six staggered nuclear rows beneath wide hexagonal apical honeycomb and beveled base."}]}};
+  const ENG = window.MicrotomeEngine;
+  const TIER_PALETTE = [
+    "#0f766e", "#2563eb", "#7c3aed", "#db2777", "#ea580c",
+    "#0891b2", "#4f46e5", "#c026d3", "#d97706", "#059669"
+  ];
+
+  // Application state
+  const state = {
+    ep: "cuboidal",
+    theta: 0.0,
+    h: 5.0,
+    d0: 0.0,
+    renderMode: "he", // "he" | "diag"
+    showWalls: true,
+    showGrazing: true,
+    showRuler: true,
+    phaseMode: "single" // "single" | "compare"
+  };
+
+  // DOM refs
+  const c3d = document.getElementById("canvas-3d");
+  const ctx3d = c3d.getContext("2d");
+  const c2d = document.getElementById("canvas-2d");
+  const ctx2d = c2d.getContext("2d");
+  const cPhase = document.getElementById("canvas-phase");
+  const ctxPhase = cPhase.getContext("2d");
+
+  const sliderTheta = document.getElementById("slider-theta");
+  const sliderH = document.getElementById("slider-h");
+  const sliderD0 = document.getElementById("slider-d0");
+
+  // Expose parity self-test helper on window for automated headless Edge QA
+  window.__T13_STATE__ = state;
+  window.__T13_DATA__ = DATA;
+  window.__T13_CHECK_WEBGL__ = function () {
+    const canvases = document.querySelectorAll("canvas");
+    let anyWebGL = false;
+    canvases.forEach(function (cv) {
+      if (cv.dataset && cv.dataset.webgl === "true") anyWebGL = true;
+    });
+    return { canvasCount: canvases.length, usesWebGL: anyWebGL };
+  };
+
+  function getTierColor(j) {
+    const idx = ((j % TIER_PALETTE.length) + TIER_PALETTE.length) % TIER_PALETTE.length;
+    return TIER_PALETTE[idx];
+  }
+
+  // Populate static parity pill & boundary table
+  document.getElementById("pill-parity").textContent =
+    DATA.parity.grid_discrepancies + "/" + DATA.parity.grid_total + " JS–Python Discrepancies";
+
+  function populateBoundaryTable() {
+    const tbody = document.getElementById("boundary-tbody");
+    const order = ["squamous_h2", "squamous_h5", "cuboidal_h2", "cuboidal_h5", "columnar_h2", "columnar_h5"];
+    tbody.innerHTML = "";
+    order.forEach(function (key) {
+      const s = DATA.series[key];
+      const tr = document.createElement("tr");
+      const br = s.first_ge2_bracket_deg;
+      const oi = s.offset_invariant.K_2;
+      tr.innerHTML =
+        "<td><strong>" + s.label.replace("Simple ", "") + "</strong> <span class=\"mono\">h=" + s.h_um.toFixed(1) + "µm</span></td>" +
+        "<td class=\"mono\">[" + br[0].toFixed(2) + "°, " + br[1].toFixed(2) + "°]</td>" +
+        "<td class=\"mono\">" + s.first_ge2_exact_deg.toFixed(4) + "°</td>" +
+        "<td class=\"mono\">&gt;" + oi.guaranteed_all_d0_deg.toFixed(2) + "°</td>" +
+        "<td class=\"mono\">" + s.max_n_app + "</td>";
+      tbody.appendChild(tr);
+    });
+  }
+
+  // =========================================================================
+  // 3D CUTAWAY RENDERER (PURE 2D CANVAS — ISOMETRIC BLOCK + Y-Z SIDE INSET)
+  // =========================================================================
+  function render3D(ev) {
+    const ep = ENG.EPITHELIA[state.ep];
+    const W = c3d.width, H = c3d.height;
+    ctx3d.clearRect(0, 0, W, H);
+
+    // Subtle clinical slate gradient background
+    const bg = ctx3d.createLinearGradient(0, 0, 0, H);
+    bg.addColorStop(0, "#f8fafc");
+    bg.addColorStop(1, "#e2e8f0");
+    ctx3d.fillStyle = bg;
+    ctx3d.fillRect(0, 0, W, H);
+
+    const th = state.theta * Math.PI / 180.0;
+    const cosT = Math.cos(th), sinT = Math.sin(th);
+    const dy = ENG.rowSpacing(ep);
+    const hitSet = new Set(ev.hit_rows);
+
+    // Isometric camera framing the monolayer centered near the cutting plane's y-center at z=z_nuc
+    const yCenterCut = (state.d0 - ep.z_nuc * sinT) / cosT;
+    const jCenter = Math.round(yCenterCut / dy);
+    const jHalf = ep.id === "squamous" ? 2 : (ep.id === "cuboidal" ? 3 : 4);
+    const iHalf = ep.id === "squamous" ? 1 : (ep.id === "cuboidal" ? 2 : 3);
+
+    // Scale to keep block crisp & well-framed for all 3 aspect ratios
+    const blockSpan = Math.max((2 * jHalf + 1) * dy, ep.H * 1.4, 52);
+    const scale = 235 / blockSpan;
+    const cx0 = W * 0.54;
+    const cy0 = H * 0.68;
+
+    // Right-handed isometric projection centered at (0, jCenter*dy, 0)
+    const yOrigin = jCenter * dy;
+    function proj(x, y, z) {
+      const yr = y - yOrigin;
+      const sx = cx0 + (x * 0.86 - yr * 0.62) * scale;
+      const sy = cy0 - (z * 0.92 - x * 0.28 - yr * 0.36) * scale;
+      const depth = x * 0.35 + yr * 0.82 - z * 0.1;
+      return [sx, sy, depth];
+    }
+
+    // Draw basement membrane slab (z = -3 to 0)
+    const xB = (iHalf + 0.9) * ep.W;
+    const yBMin = (jCenter - jHalf - 0.8) * dy;
+    const yBMax = (jCenter + jHalf + 0.8) * dy;
+    const basePts = [
+      proj(-xB, yBMin, 0), proj(xB, yBMin, 0), proj(xB, yBMax, 0), proj(-xB, yBMax, 0)
+    ];
+    const subPts = [
+      proj(-xB, yBMin, -4.5), proj(xB, yBMin, -4.5), proj(xB, yBMax, -4.5), proj(-xB, yBMax, -4.5)
+    ];
+
+    // Stroma base sides
+    ctx3d.fillStyle = "#f5d0de";
+    ctx3d.strokeStyle = "#be185d";
+    ctx3d.lineWidth = 1;
+    // Front-right & front-left stroma faces
+    ctx3d.beginPath();
+    ctx3d.moveTo(basePts[3][0], basePts[3][1]);
+    ctx3d.lineTo(basePts[2][0], basePts[2][1]);
+    ctx3d.lineTo(subPts[2][0], subPts[2][1]);
+    ctx3d.lineTo(subPts[3][0], subPts[3][1]);
+    ctx3d.closePath();
+    ctx3d.fill(); ctx3d.stroke();
+
+    ctx3d.fillStyle = "#f9dce7";
+    ctx3d.beginPath();
+    ctx3d.moveTo(basePts[1][0], basePts[1][1]);
+    ctx3d.lineTo(basePts[2][0], basePts[2][1]);
+    ctx3d.lineTo(subPts[2][0], subPts[2][1]);
+    ctx3d.lineTo(subPts[1][0], subPts[1][1]);
+    ctx3d.closePath();
+    ctx3d.fill(); ctx3d.stroke();
+
+    // Basement membrane top surface (z = 0)
+    ctx3d.fillStyle = "#fce7f3";
+    ctx3d.strokeStyle = "#db2777";
+    ctx3d.lineWidth = 1.4;
+    ctx3d.beginPath();
+    basePts.forEach(function (p, idx) {
+      if (idx === 0) ctx3d.moveTo(p[0], p[1]); else ctx3d.lineTo(p[0], p[1]);
+    });
+    ctx3d.closePath();
+    ctx3d.fill(); ctx3d.stroke();
+
+    // Build list of 3D hexagonal cells & nuclei sorted back-to-front by painter's depth
+    const items = [];
+    const rHex = ep.W / Math.sqrt(3.0);
+    for (let j = jCenter - jHalf; j <= jCenter + jHalf; j++) {
+      const yj = j * dy;
+      const xOff = (Math.abs(j) % 2 === 1) ? 0.5 * ep.W : 0.0;
+      const isHit = hitSet.has(j);
+      for (let i = -iHalf; i <= iHalf; i++) {
+        const xi = i * ep.W + xOff;
+        const pCenter = proj(xi, yj, ep.z_nuc);
+        items.push({ i: i, j: j, x: xi, y: yj, isHit: isHit, depth: pCenter[2] });
+      }
+    }
+    items.sort(function (a, b) { return a.depth - b.depth; });
+
+    // Helper: draw one 3D translucent hexagonal cell prism + nucleus
+    function hexVerts(cx, cy, z) {
+      const pts = [];
+      for (let k = 0; k < 6; k++) {
+        const ang = (Math.PI / 6.0) + k * (Math.PI / 3.0);
+        pts.push(proj(cx + rHex * Math.cos(ang), cy + rHex * Math.sin(ang), z));
+      }
+      return pts;
+    }
+
+    items.forEach(function (cell) {
+      const bot = hexVerts(cell.x, cell.y, 0);
+      const top = hexVerts(cell.x, cell.y, ep.H);
+
+      // Subtle cell prism walls
+      ctx3d.fillStyle = cell.isHit ? "rgba(244, 180, 206, 0.28)" : "rgba(244, 180, 206, 0.10)";
+      ctx3d.strokeStyle = cell.isHit ? "rgba(190, 24, 93, 0.38)" : "rgba(148, 163, 184, 0.25)";
+      ctx3d.lineWidth = cell.isHit ? 1.0 : 0.6;
+
+      // Draw front-facing vertical edges & apical cap
+      for (let k = 0; k < 6; k++) {
+        const kn = (k + 1) % 6;
+        ctx3d.beginPath();
+        ctx3d.moveTo(bot[k][0], bot[k][1]);
+        ctx3d.lineTo(top[k][0], top[k][1]);
+        ctx3d.stroke();
+      }
+      ctx3d.beginPath();
+      top.forEach(function (p, idx) { if (idx === 0) ctx3d.moveTo(p[0], p[1]); else ctx3d.lineTo(p[0], p[1]); });
+      ctx3d.closePath();
+      ctx3d.fill(); ctx3d.stroke();
+
+      // Nucleus ellipsoid rendered as projected 2D ellipse
+      const nc = proj(cell.x, cell.y, ep.z_nuc);
+      const radX = Math.max(2.2, ep.rx * scale * 0.92);
+      const radZ = Math.max(2.0, ep.rz * scale * 0.92);
+      ctx3d.save();
+      ctx3d.beginPath();
+      ctx3d.ellipse(nc[0], nc[1], radX, radZ, 0, 0, Math.PI * 2);
+      if (cell.isHit) {
+        const col = state.renderMode === "diag" ? getTierColor(cell.j) : "#581c87";
+        ctx3d.fillStyle = col;
+        ctx3d.fill();
+        ctx3d.lineWidth = 1.6;
+        ctx3d.strokeStyle = "#fef08a";
+        ctx3d.stroke();
+      } else {
+        ctx3d.fillStyle = "rgba(100, 116, 139, 0.24)";
+        ctx3d.fill();
+        ctx3d.lineWidth = 0.7;
+        ctx3d.strokeStyle = "rgba(71, 85, 105, 0.30)";
+        ctx3d.stroke();
+      }
+      ctx3d.restore();
+    });
+
+    // Draw the 3D Microtome Cutting Slab (two parallel tilted planes w = -h/2 and w = +h/2)
+    function slabQuad(wOff) {
+      // Plane: y*cosT + z*sinT = d0 + wOff
+      // Extend z from -5 to ep.H + 8 (clamped to block y bounds so grazing cuts stay readable)
+      const zLo = -4.0;
+      const zHi = ep.H + 7.0;
+      let yAtLo = (state.d0 + wOff - zLo * sinT) / cosT;
+      let yAtHi = (state.d0 + wOff - zHi * sinT) / cosT;
+      // Clamp to visible block span if near-tangential
+      const yClampLo = yBMin - 4;
+      const yClampHi = yBMax + 4;
+      let zA = zLo, yA = yAtLo, zB = zHi, yB = yAtHi;
+      if (Math.abs(sinT) > 0.05) {
+        if (yA > yClampHi) { yA = yClampHi; zA = (state.d0 + wOff - yA * cosT) / sinT; }
+        if (yA < yClampLo) { yA = yClampLo; zA = (state.d0 + wOff - yA * cosT) / sinT; }
+        if (yB > yClampHi) { yB = yClampHi; zB = (state.d0 + wOff - yB * cosT) / sinT; }
+        if (yB < yClampLo) { yB = yClampLo; zB = (state.d0 + wOff - yB * cosT) / sinT; }
+      }
+      return [
+        proj(-xB * 1.05, yA, zA),
+        proj(xB * 1.05, yA, zA),
+        proj(xB * 1.05, yB, zB),
+        proj(-xB * 1.05, yB, zB)
+      ];
+    }
+
+    const qBack = slabQuad(-0.5 * state.h);
+    const qFront = slabQuad(+0.5 * state.h);
+
+    [qBack, qFront].forEach(function (quad, idx) {
+      ctx3d.beginPath();
+      quad.forEach(function (p, k) { if (k === 0) ctx3d.moveTo(p[0], p[1]); else ctx3d.lineTo(p[0], p[1]); });
+      ctx3d.closePath();
+      ctx3d.fillStyle = idx === 0 ? "rgba(14, 165, 233, 0.16)" : "rgba(14, 165, 233, 0.22)";
+      ctx3d.fill();
+      ctx3d.lineWidth = idx === 1 ? 1.8 : 1.1;
+      ctx3d.strokeStyle = idx === 1 ? "#0284c7" : "rgba(2, 132, 199, 0.65)";
+      ctx3d.stroke();
+    });
+
+    // Connect slab thickness edges
+    ctx3d.strokeStyle = "rgba(2, 132, 199, 0.75)";
+    ctx3d.lineWidth = 1.2;
+    for (let k = 0; k < 4; k++) {
+      ctx3d.beginPath();
+      ctx3d.moveTo(qBack[k][0], qBack[k][1]);
+      ctx3d.lineTo(qFront[k][0], qFront[k][1]);
+      ctx3d.stroke();
+    }
+
+    // =====================================================================
+    // INSET: Exact 2D Y-Z Side-Profile Cross-Section (Top-Left Corner)
+    // =====================================================================
+    const ix = 12, iy = 12, iw = 236, ih = 140;
+    ctx3d.save();
+    ctx3d.fillStyle = "rgba(255, 255, 255, 0.95)";
+    ctx3d.strokeStyle = "#94a3b8";
+    ctx3d.lineWidth = 1.2;
+    ctx3d.fillRect(ix, iy, iw, ih);
+    ctx3d.strokeRect(ix, iy, iw, ih);
+
+    ctx3d.fillStyle = "#0f172a";
+    ctx3d.font = "bold 11px sans-serif";
+    ctx3d.fillText("Side View (Y–Z Plane): Exact Slab Cut", ix + 8, iy + 15);
+
+    ctx3d.beginPath();
+    ctx3d.rect(ix + 1, iy + 20, iw - 2, ih - 21);
+    ctx3d.clip();
+
+    const yViewHalf = Math.max(2.6 * dy, (ev.n_app + 2) * dy * 0.62);
+    const zViewSpan = Math.max(ep.H + 14, 34);
+    const insetScale = Math.min((iw - 20) / (2 * yViewHalf), (ih - 34) / zViewSpan);
+    const iy0 = iy + ih - 18;
+    const ixMid = ix + iw * 0.5;
+    function toInset(y, z) {
+      return [ixMid + (y - yCenterCut) * insetScale, iy0 - z * insetScale];
+    }
+
+    // Basement membrane & apical line
+    const pBM0 = toInset(yCenterCut - yViewHalf, 0);
+    const pBM1 = toInset(yCenterCut + yViewHalf, 0);
+    const pAP0 = toInset(yCenterCut - yViewHalf, ep.H);
+    const pAP1 = toInset(yCenterCut + yViewHalf, ep.H);
+
+    ctx3d.fillStyle = "rgba(244, 180, 206, 0.35)";
+    ctx3d.fillRect(pAP0[0], pAP0[1], pAP1[0] - pAP0[0], pBM0[1] - pAP0[1]);
+    ctx3d.strokeStyle = "#be185d";
+    ctx3d.lineWidth = 2;
+    ctx3d.beginPath(); ctx3d.moveTo(pBM0[0], pBM0[1]); ctx3d.lineTo(pBM1[0], pBM1[1]); ctx3d.stroke();
+    ctx3d.strokeStyle = "#db2777";
+    ctx3d.lineWidth = 1;
+    ctx3d.beginPath(); ctx3d.moveTo(pAP0[0], pAP0[1]); ctx3d.lineTo(pAP1[0], pAP1[1]); ctx3d.stroke();
+
+    // Draw all cell rows in inset
+    const jSpanIn = Math.ceil(yViewHalf / dy) + 1;
+    for (let j = jCenter - jSpanIn; j <= jCenter + jSpanIn; j++) {
+      const yj = j * dy;
+      const pN = toInset(yj, ep.z_nuc);
+      const isHit = hitSet.has(j);
+      ctx3d.beginPath();
+      ctx3d.ellipse(pN[0], pN[1], Math.max(1.5, ep.ry * insetScale), Math.max(1.5, ep.rz * insetScale), 0, 0, Math.PI * 2);
+      ctx3d.fillStyle = isHit ? (state.renderMode === "diag" ? getTierColor(j) : "#6b21a8") : "rgba(148,163,184,0.45)";
+      ctx3d.fill();
+      if (isHit) {
+        ctx3d.strokeStyle = "#facc15";
+        ctx3d.lineWidth = 1.2;
+        ctx3d.stroke();
+      }
+    }
+
+    // Draw tilted slab polygon in Y-Z inset
+    // Line along v: y(v) = -v*sinT + (d0+w)*cosT, z(v) = v*cosT + (d0+w)*sinT
+    const vRef = -yCenterCut * sinT + ep.z_nuc * cosT;
+    const vExt = 180;
+    function slabPt(v, w) {
+      return toInset(-v * sinT + (state.d0 + w) * cosT, v * cosT + (state.d0 + w) * sinT);
+    }
+    const s1 = slabPt(vRef - vExt, -0.5 * state.h);
+    const s2 = slabPt(vRef + vExt, -0.5 * state.h);
+    const s3 = slabPt(vRef + vExt, +0.5 * state.h);
+    const s4 = slabPt(vRef - vExt, +0.5 * state.h);
+    ctx3d.fillStyle = "rgba(14, 165, 233, 0.25)";
+    ctx3d.strokeStyle = "#0284c7";
+    ctx3d.lineWidth = 1.4;
+    ctx3d.beginPath();
+    ctx3d.moveTo(s1[0], s1[1]); ctx3d.lineTo(s2[0], s2[1]);
+    ctx3d.lineTo(s3[0], s3[1]); ctx3d.lineTo(s4[0], s4[1]);
+    ctx3d.closePath();
+    ctx3d.fill(); ctx3d.stroke();
+    ctx3d.restore();
+
+    // Legend pill bottom-right
+    ctx3d.fillStyle = "rgba(15, 23, 42, 0.80)";
+    ctx3d.fillRect(W - 216, H - 34, 206, 24);
+    ctx3d.fillStyle = "#f8fafc";
+    ctx3d.font = "11px sans-serif";
+    ctx3d.fillText("Gold rim = nucleus inside slab (" + ev.raw_hit_row_count + " rows)", W - 208, H - 18);
+  }
+
+  // =========================================================================
+  // 2D ANALYTICAL OBLIQUE MICROGRAPH RENDERER (PURE 2D CANVAS)
+  // =========================================================================
+  function render2D(ev) {
+    const ep = ENG.EPITHELIA[state.ep];
+    const W = c2d.width, H = c2d.height;
+    ctx2d.clearRect(0, 0, W, H);
+
+    // Compute viewing window in slide coordinates (u, v)
+    const vBaseMin = ev.vBaseBand[0], vBaseMax = ev.vBaseBand[1];
+    const vApexMin = ev.vApexBand[0], vApexMax = ev.vApexBand[1];
+    const hProj = ev.h_proj_um;
+    const vSpan = Math.max(hProj * 1.72, 54.0);
+    const umPerPx = vSpan / H;
+    const uSpan = W * umPerPx;
+    const uMin = -0.5 * uSpan, uMax = 0.5 * uSpan;
+    const vMid = 0.5 * (vBaseMin + vApexMax);
+    const vMin = vMid - 0.44 * vSpan;
+    const vMax = vMid + 0.56 * vSpan;
+
+    function toPx(u, v) {
+      return [(u - uMin) / (uMax - uMin) * W, (vMax - v) / (vMax - vMin) * H];
+    }
+
+    // 1. Apical Lumen background
+    ctx2d.fillStyle = "#faf7f9";
+    ctx2d.fillRect(0, 0, W, H);
+
+    // 2. Lamina propria (connective tissue below basement membrane)
+    const pyBaseC = toPx(0, ev.vBaseCentral)[1];
+    const pyBaseMin = toPx(0, vBaseMin)[1];
+    const pyBaseMax = toPx(0, vBaseMax)[1];
+    const pyApexC = toPx(0, ev.vApexCentral)[1];
+    const pyApexMax = toPx(0, vApexMax)[1];
+
+    ctx2d.fillStyle = state.renderMode === "he" ? "#f4e1ea" : "#f1f5f9";
+    ctx2d.fillRect(0, pyBaseC, W, H - pyBaseC);
+
+    // Subtle collagen fibers in stroma
+    ctx2d.strokeStyle = state.renderMode === "he" ? "rgba(219, 154, 184, 0.45)" : "rgba(148, 163, 184, 0.32)";
+    ctx2d.lineWidth = 1.6;
+    for (let k = 0; k < 14; k++) {
+      const yf = pyBaseC + 10 + (k * 17) % Math.max(25, H - pyBaseC);
+      if (yf >= H - 4) continue;
+      ctx2d.beginPath();
+      for (let x = 0; x <= W; x += 22) {
+        const yw = yf + 3.0 * Math.sin(x * 0.025 + k * 1.7);
+        if (x === 0) ctx2d.moveTo(x, yw); else ctx2d.lineTo(x, yw);
+      }
+      ctx2d.stroke();
+    }
+
+    // 3. Projected cytoplasm band (thickness-h halo + central slab)
+    ctx2d.fillStyle = state.renderMode === "he" ? "rgba(238, 192, 212, 0.55)" : "rgba(226, 232, 240, 0.65)";
+    ctx2d.fillRect(0, pyApexMax, W, pyBaseMin - pyApexMax);
+
+    ctx2d.fillStyle = state.renderMode === "he" ? "rgba(235, 178, 204, 0.85)" : "rgba(241, 245, 249, 0.90)";
+    ctx2d.fillRect(0, pyApexC, W, pyBaseC - pyApexC);
+
+    // 4. Exact hexagonal cell boundaries sliced on w = 0
+    if (state.showWalls) {
+      const cells = ENG.getVisibleCellPolygons(ep, state.theta, state.d0, uMin, uMax);
+      cells.forEach(function (cell) {
+        const poly = cell.poly;
+        ctx2d.beginPath();
+        poly.forEach(function (pt, idx) {
+          const p = toPx(pt[0], pt[1]);
+          if (idx === 0) ctx2d.moveTo(p[0], p[1]); else ctx2d.lineTo(p[0], p[1]);
+        });
+        ctx2d.closePath();
+        if (state.renderMode === "he") {
+          const tint = ((Math.abs(cell.i * 31 + cell.j * 17) % 11) - 5) * 2;
+          ctx2d.fillStyle = "rgb(" + (236 + tint) + "," + (182 + tint) + "," + (206 + tint) + ")";
+          ctx2d.strokeStyle = "rgba(190, 120, 154, 0.72)";
+        } else {
+          ctx2d.fillStyle = "rgba(255, 255, 255, 0.55)";
+          ctx2d.strokeStyle = "rgba(100, 116, 139, 0.55)";
+        }
+        ctx2d.fill();
+        ctx2d.lineWidth = 1.0;
+        ctx2d.stroke();
+      });
+    }
+
+    // 5. Basement membrane band (obliquely broadened by h * tan(theta))
+    if (Math.abs(pyBaseMin - pyBaseMax) > 1.5) {
+      ctx2d.fillStyle = state.renderMode === "he" ? "rgba(190, 96, 138, 0.42)" : "rgba(15, 118, 110, 0.22)";
+      ctx2d.fillRect(0, pyBaseMax, W, pyBaseMin - pyBaseMax);
+    }
+    ctx2d.strokeStyle = state.renderMode === "he" ? "#9d174d" : "#0f766e";
+    ctx2d.lineWidth = 2.4;
+    ctx2d.beginPath(); ctx2d.moveTo(0, pyBaseC); ctx2d.lineTo(W, pyBaseC); ctx2d.stroke();
+
+    // Apical border
+    ctx2d.strokeStyle = state.renderMode === "he" ? "#be6a91" : "#64748b";
+    ctx2d.lineWidth = 1.6;
+    ctx2d.beginPath(); ctx2d.moveTo(0, pyApexC); ctx2d.lineTo(W, pyApexC); ctx2d.stroke();
+
+    // 6. Exact analytical projected nuclei across all hit tiers
+    // Draw grazing tiers first, centered tiers on top
+    const drawOrder = ev.tiers.slice().sort(function (a, b) { return b.grazingRatio - a.grazingRatio; });
+    drawOrder.forEach(function (t) {
+      const iMin = Math.floor((uMin - t.xOffset) / ep.W) - 1;
+      const iMax = Math.ceil((uMax - t.xOffset) / ep.W) + 1;
+      const rxPx = t.aU / umPerPx;
+      const ryPx = t.aV / umPerPx;
+      if (rxPx < 0.8 || ryPx < 0.8) return;
+
+      const alpha = Math.max(0.32, Math.min(0.95, 0.95 - 0.52 * Math.pow(t.grazingRatio, 1.2)));
+      for (let i = iMin; i <= iMax; i++) {
+        const uc = i * ep.W + t.xOffset;
+        const p = toPx(uc, t.vMid);
+        if (p[0] + rxPx < -5 || p[0] - rxPx > W + 5) continue;
+
+        ctx2d.save();
+        ctx2d.globalAlpha = alpha;
+        ctx2d.beginPath();
+        ctx2d.ellipse(p[0], p[1], rxPx, ryPx, 0, 0, Math.PI * 2);
+
+        if (state.renderMode === "he") {
+          ctx2d.fillStyle = "#522d87";
+          ctx2d.fill();
+          ctx2d.lineWidth = 1.3;
+          ctx2d.strokeStyle = "#311659";
+          ctx2d.stroke();
+          // Nucleoplasm highlight
+          if (rxPx > 3.5 && ryPx > 3.0) {
+            ctx2d.beginPath();
+            ctx2d.ellipse(p[0] - rxPx * 0.12, p[1] - ryPx * 0.12, rxPx * 0.55, ryPx * 0.52, 0, 0, Math.PI * 2);
+            ctx2d.fillStyle = "rgba(138, 102, 194, 0.45)";
+            ctx2d.fill();
+          }
+        } else {
+          const tCol = getTierColor(t.j);
+          ctx2d.fillStyle = tCol;
+          ctx2d.fill();
+          ctx2d.lineWidth = 1.4;
+          ctx2d.strokeStyle = "#0f172a";
+          ctx2d.stroke();
+        }
+
+        // Optional grazing halo indicator for nuclei near slab boundary (grazingRatio > 0.65)
+        if (state.showGrazing && t.grazingRatio > 0.65) {
+          ctx2d.globalAlpha = 0.85;
+          ctx2d.setLineDash([3, 2]);
+          ctx2d.strokeStyle = "#f59e0b";
+          ctx2d.lineWidth = 1.3;
+          ctx2d.beginPath();
+          ctx2d.ellipse(p[0], p[1], rxPx + 2.5, ryPx + 2.5, 0, 0, Math.PI * 2);
+          ctx2d.stroke();
+        }
+        ctx2d.restore();
+      }
+    });
+
+    // 7. Basal-to-Apical Tier Ruler & Landmarks
+    if (state.showRuler) {
+      // Left axis ruler
+      const rx = 28;
+      ctx2d.save();
+      ctx2d.fillStyle = "rgba(255,255,255,0.88)";
+      ctx2d.fillRect(6, 10, 62, H - 20);
+      ctx2d.strokeStyle = "#cbd5e1";
+      ctx2d.strokeRect(6, 10, 62, H - 20);
+
+      // Vertical bar from basement membrane to apex
+      ctx2d.strokeStyle = "#0f172a";
+      ctx2d.lineWidth = 2;
+      ctx2d.beginPath();
+      ctx2d.moveTo(rx, Math.max(18, pyApexC));
+      ctx2d.lineTo(rx, Math.min(H - 18, pyBaseC));
+      ctx2d.stroke();
+
+      // Tier tick marks
+      ev.tiers.forEach(function (t, idx) {
+        const pyT = toPx(0, t.vCenter)[1];
+        if (pyT < 16 || pyT > H - 16) return;
+        ctx2d.strokeStyle = state.renderMode === "diag" ? getTierColor(t.j) : "#6b21a8";
+        ctx2d.lineWidth = 2;
+        ctx2d.beginPath();
+        ctx2d.moveTo(rx - 6, pyT);
+        ctx2d.lineTo(rx + 8, pyT);
+        ctx2d.stroke();
+        if (ev.tiers.length <= 12 || idx % 2 === 0 || idx === ev.tiers.length - 1) {
+          ctx2d.fillStyle = "#0f172a";
+          ctx2d.font = "bold 9px monospace";
+          ctx2d.fillText("T" + (idx + 1), rx + 10, pyT + 3);
+        }
+      });
+
+      // Labels for Lumen & Basement Membrane
+      ctx2d.fillStyle = "#334155";
+      ctx2d.font = "bold 10px sans-serif";
+      ctx2d.fillText("LUMEN (Apical)", 78, Math.max(22, Math.min(pyApexC - 10, H - 60)));
+      ctx2d.fillStyle = "#9d174d";
+      ctx2d.fillText("BASEMENT MEMBRANE", 78, Math.min(H - 14, Math.max(42, pyBaseC + 16)));
+      ctx2d.restore();
+
+      // Scale bar bottom-right
+      let barUm = 20;
+      let barPx = barUm / umPerPx;
+      if (barPx > 190) { barUm = 10; barPx = barUm / umPerPx; }
+      if (barPx < 32) { barUm = 50; barPx = barUm / umPerPx; }
+      const bx1 = W - 16, bx0 = bx1 - barPx, by = H - 18;
+      ctx2d.fillStyle = "rgba(255,255,255,0.92)";
+      ctx2d.fillRect(bx0 - 8, by - 20, barPx + 16, 26);
+      ctx2d.strokeStyle = "#cbd5e1";
+      ctx2d.strokeRect(bx0 - 8, by - 20, barPx + 16, 26);
+      ctx2d.fillStyle = "#0f172a";
+      ctx2d.fillRect(bx0, by - 2, barPx, 4);
+      ctx2d.font = "bold 11px monospace";
+      ctx2d.textAlign = "center";
+      ctx2d.fillText(barUm + " µm", (bx0 + bx1) * 0.5, by - 7);
+      ctx2d.textAlign = "left";
+    }
+  }
+
+  // =========================================================================
+  // INTERACTIVE PHASE DIAGRAM (PURE 2D CANVAS)
+  // =========================================================================
+  function renderPhaseDiagram() {
+    const W = cPhase.width, H = cPhase.height;
+    ctxPhase.clearRect(0, 0, W, H);
+    ctxPhase.fillStyle = "#ffffff";
+    ctxPhase.fillRect(0, 0, W, H);
+
+    const pad = { l: 50, r: 18, t: 24, b: 40 };
+    const pw = W - pad.l - pad.r;
+    const ph = H - pad.t - pad.b;
+
+    const seriesList = state.phaseMode === "single"
+      ? [
+          { key: state.ep + "_h2", color: "#0d9488", label: "h = 2.0 µm (Thin)" },
+          { key: state.ep + "_h5", color: "#be123c", label: "h = 5.0 µm (Std H&E)" }
+        ]
+      : [
+          { key: "squamous_h5", color: "#2563eb", label: "Squamous (h=5 µm)" },
+          { key: "cuboidal_h5", color: "#0d9488", label: "Cuboidal (h=5 µm)" },
+          { key: "columnar_h5", color: "#be123c", label: "Columnar (h=5 µm)" }
+        ];
+
+    let maxY = 6;
+    seriesList.forEach(function (item) {
+      const s = DATA.series[item.key];
+      if (s.max_n_app > maxY) maxY = s.max_n_app;
+    });
+    maxY = Math.ceil(maxY * 1.1);
+
+    function tx(deg) { return pad.l + (deg / 86.0) * pw; }
+    function ty(n) { return pad.t + ph - (n / maxY) * ph; }
+
+    // Shaded offset-invariant regions in single mode (for h=5.0 um)
+    if (state.phaseMode === "single") {
+      const s5 = DATA.series[state.ep + "_h5"];
+      const tMin = s5.offset_invariant.K_2.earliest_possible_deg;
+      const tGuar = s5.offset_invariant.K_2.guaranteed_all_d0_deg;
+      ctxPhase.fillStyle = "rgba(220, 252, 231, 0.55)";
+      ctxPhase.fillRect(tx(0), pad.t, tx(tMin) - tx(0), ph);
+      ctxPhase.fillStyle = "rgba(254, 243, 199, 0.55)";
+      ctxPhase.fillRect(tx(tMin), pad.t, tx(tGuar) - tx(tMin), ph);
+      ctxPhase.fillStyle = "rgba(255, 228, 230, 0.45)";
+      ctxPhase.fillRect(tx(tGuar), pad.t, tx(86) - tx(tGuar), ph);
+    }
+
+    // Gridlines
+    ctxPhase.strokeStyle = "#e2e8f0";
+    ctxPhase.lineWidth = 1;
+    for (let deg = 0; deg <= 85; deg += 15) {
+      const x = tx(deg);
+      ctxPhase.beginPath(); ctxPhase.moveTo(x, pad.t); ctxPhase.lineTo(x, pad.t + ph); ctxPhase.stroke();
+      ctxPhase.fillStyle = "#475569";
+      ctxPhase.font = "11px monospace";
+      ctxPhase.textAlign = "center";
+      ctxPhase.fillText(deg + "°", x, pad.t + ph + 16);
+    }
+    const yStep = maxY > 18 ? 5 : (maxY > 10 ? 2 : 1);
+    for (let y = 0; y <= maxY; y += yStep) {
+      const py = ty(y);
+      ctxPhase.beginPath(); ctxPhase.moveTo(pad.l, py); ctxPhase.lineTo(pad.l + pw, py); ctxPhase.stroke();
+      ctxPhase.fillStyle = "#475569";
+      ctxPhase.font = "11px monospace";
+      ctxPhase.textAlign = "right";
+      ctxPhase.fillText(String(y), pad.l - 7, py + 4);
+    }
+    ctxPhase.textAlign = "left";
+
+    // N=2 false-stratification reference line
+    ctxPhase.save();
+    ctxPhase.setLineDash([4, 4]);
+    ctxPhase.strokeStyle = "rgba(185, 28, 28, 0.65)";
+    ctxPhase.lineWidth = 1.2;
+    ctxPhase.beginPath(); ctxPhase.moveTo(pad.l, ty(2)); ctxPhase.lineTo(pad.l + pw, ty(2)); ctxPhase.stroke();
+    ctxPhase.restore();
+
+    // Plot exact step curves + 50 sampled grid dots
+    seriesList.forEach(function (item) {
+      const s = DATA.series[item.key];
+      ctxPhase.strokeStyle = item.color;
+      ctxPhase.lineWidth = 2.2;
+      ctxPhase.beginPath();
+      let curT = 0.0, curN = 1;
+      ctxPhase.moveTo(tx(curT), ty(curN));
+      s.exact_transitions.forEach(function (tr) {
+        ctxPhase.lineTo(tx(tr.t), ty(tr.nb));
+        ctxPhase.lineTo(tx(tr.t), ty(tr.na));
+        curT = tr.t; curN = tr.na;
+      });
+      ctxPhase.lineTo(tx(85.75), ty(curN));
+      ctxPhase.stroke();
+
+      // Overlay 50 sampled grid points (Delta_theta = 1.75 deg)
+      ctxPhase.fillStyle = item.color;
+      for (let k = 0; k < 50; k++) {
+        const ang = 1.75 * k;
+        const pt = ENG.evaluateSlice(s.epithelium, s.h_um, ang, 0.0);
+        ctxPhase.beginPath();
+        ctxPhase.arc(tx(ang), ty(pt.n_app), 2.5, 0, Math.PI * 2);
+        ctxPhase.fill();
+      }
+    });
+
+    // Live vertical cursor for current slider angle
+    const xCur = tx(state.theta);
+    ctxPhase.save();
+    ctxPhase.strokeStyle = "#0f172a";
+    ctxPhase.lineWidth = 2.0;
+    ctxPhase.setLineDash([5, 3]);
+    ctxPhase.beginPath(); ctxPhase.moveTo(xCur, pad.t); ctxPhase.lineTo(xCur, pad.t + ph); ctxPhase.stroke();
+    ctxPhase.restore();
+
+    const curEv = ENG.evaluateSlice(state.ep, state.h, state.theta, state.d0);
+    ctxPhase.fillStyle = "#0f172a";
+    ctxPhase.beginPath();
+    ctxPhase.arc(xCur, ty(Math.min(maxY, curEv.n_app)), 5.5, 0, Math.PI * 2);
+    ctxPhase.fill();
+    ctxPhase.strokeStyle = "#facc15";
+    ctxPhase.lineWidth = 2;
+    ctxPhase.stroke();
+
+    // Axes & Legend
+    ctxPhase.strokeStyle = "#334155";
+    ctxPhase.lineWidth = 1.2;
+    ctxPhase.strokeRect(pad.l, pad.t, pw, ph);
+
+    ctxPhase.fillStyle = "#0f172a";
+    ctxPhase.font = "bold 11px sans-serif";
+    ctxPhase.textAlign = "center";
+    ctxPhase.fillText("Obliquity Angle θ from Perpendicular (°) — Click chart to scrub", pad.l + pw * 0.5, H - 8);
+    ctxPhase.save();
+    ctxPhase.translate(14, pad.t + ph * 0.5);
+    ctxPhase.rotate(-Math.PI / 2);
+    ctxPhase.fillText("Apparent Layers N_app", 0, 0);
+    ctxPhase.restore();
+    ctxPhase.textAlign = "left";
+
+    // Legend top-left inside plot
+    let lx = pad.l + 10, ly = pad.t + 14;
+    seriesList.forEach(function (item) {
+      ctxPhase.fillStyle = item.color;
+      ctxPhase.fillRect(lx, ly - 8, 14, 4);
+      ctxPhase.fillStyle = "#0f172a";
+      ctxPhase.font = "bold 11px sans-serif";
+      ctxPhase.fillText(item.label, lx + 18, ly - 3);
+      ly += 16;
+    });
+  }
+
+  cPhase.addEventListener("click", function (e) {
+    const rect = cPhase.getBoundingClientRect();
+    const px = (e.clientX - rect.left) * (cPhase.width / rect.width);
+    const padL = 50, pw = cPhase.width - 50 - 18;
+    const frac = Math.max(0, Math.min(1, (px - padL) / pw));
+    const deg = Math.round(frac * 85.75 * 4) / 4;
+    state.theta = Math.max(0, Math.min(85.75, deg));
+    sliderTheta.value = String(state.theta);
+    updateAll();
+  });
+
+  // =========================================================================
+  // MAIN UI UPDATE
+  // =========================================================================
+  function updateAll() {
+    const ep = ENG.EPITHELIA[state.ep];
+    const ev = ENG.evaluateSlice(ep, state.h, state.theta, state.d0);
+
+    // KPIs
+    const kpiBox = document.getElementById("kpi-layers-box");
+    kpiBox.className = "kpi " + (ev.n_app <= 1 ? "status-safe" : (ev.n_app === 2 ? "status-warn" : "status-illusion"));
+    document.getElementById("kpi-layers").textContent =
+      ev.n_app === 1 ? "1 layer (Simple)" : (ev.n_app + " apparent layers!");
+    document.getElementById("kpi-layers-sub").textContent =
+      ev.n_app <= 1
+        ? "True 3D: 1-cell monolayer (accurate!)"
+        : "ILLUSION — True 3D is still 1-cell thick!";
+
+    document.getElementById("kpi-angle").textContent = state.theta.toFixed(2) + "°";
+    document.getElementById("kpi-grazing").textContent = (90 - state.theta).toFixed(2) + "° to basement membrane";
+    document.getElementById("kpi-hproj").textContent = ev.h_proj_um.toFixed(1) + " µm";
+    document.getElementById("kpi-hfactor").textContent =
+      (ev.h_proj_um / ep.H).toFixed(2) + "× true H (" + ep.H.toFixed(1) + " µm)";
+    document.getElementById("kpi-dv").textContent = ev.delta_v_um.toFixed(2) + " µm";
+    document.getElementById("kpi-vspan").textContent = "Nuclear band span: " + ev.v_nuc_span_um.toFixed(2) + " µm";
+    document.getElementById("kpi-reff").textContent = ev.r_eff.toFixed(2) + " µm";
+    document.getElementById("kpi-slab").textContent =
+      "Slab h = " + state.h.toFixed(1) + " µm · d₀ = " + state.d0.toFixed(2) + " µm";
+
+    // Controls display
+    document.getElementById("val-aspect").textContent = "H/W = " + ep.aspect.toFixed(2);
+    document.getElementById("ep-desc").textContent =
+      "W=" + ep.W + " µm, H=" + ep.H + " µm, nucleus r=(" + ep.rx + "," + ep.ry + "," + ep.rz + ") µm at z=" + ep.z_nuc + " µm";
+    document.getElementById("val-theta").textContent = state.theta.toFixed(2) + "° (α=" + (90 - state.theta).toFixed(2) + "°)";
+    document.getElementById("val-h").textContent = state.h.toFixed(1) + " µm";
+    document.getElementById("val-d0").textContent = state.d0.toFixed(2) + " µm";
+
+    document.getElementById("badge-2d").textContent =
+      ev.n_app === 1 ? "1 apparent nuclear layer" : (ev.n_app + " apparent nuclear tiers");
+    document.getElementById("badge-3d").textContent =
+      "Monolayer · " + ev.raw_hit_row_count + " cell row" + (ev.raw_hit_row_count === 1 ? "" : "s") + " in slab";
+
+    // Live boundary status note (obeying Boundary Reporting Rule!)
+    const hKey = (Math.abs(state.h - 2.0) < 0.01) ? "h2" : ((Math.abs(state.h - 5.0) < 0.01) ? "h5" : null);
+    const noteEl = document.getElementById("note-boundary");
+    if (hKey && Math.abs(state.d0) < 1e-6) {
+      const s = DATA.series[state.ep + "_" + hKey];
+      const kIdx = Math.min(48, Math.floor(state.theta / 1.75));
+      const bLo = (kIdx * 1.75).toFixed(2), bHi = ((kIdx + 1) * 1.75).toFixed(2);
+      const oi = s.offset_invariant.K_2;
+      noteEl.innerHTML =
+        "<strong>Sampled Grid Cell (Δθ=1.75°):</strong> <span class=\"mono\">[" + bLo + "°, " + bHi + "°]</span> · " +
+        "<strong>Canonical d₀=0 Exact 1→2:</strong> <span class=\"mono\">" + s.first_ge2_exact_deg.toFixed(4) + "°</span> " +
+        "(grid bracket <span class=\"mono\">[" + s.first_ge2_bracket_deg[0].toFixed(2) + "°, " + s.first_ge2_bracket_deg[1].toFixed(2) + "°]</span>) · " +
+        "<strong>All-d₀ ≥2 Guarantee:</strong> <span class=\"mono\">&gt;" + oi.guaranteed_all_d0_deg.toFixed(2) + "°</span>.";
+    } else {
+      noteEl.innerHTML =
+        "<strong>Custom Slice (h=" + state.h.toFixed(1) + "µm, d₀=" + state.d0.toFixed(2) + "µm):</strong> " +
+        "Live exact analytical evaluation hits <span class=\"mono\">" + ev.raw_hit_row_count + "</span> row(s) → " +
+        "<strong>" + ev.n_app + "</strong> distinct basal–apical nuclear tier(s); min tangency margin <span class=\"mono\">" +
+        ev.min_tangency_margin_um.toFixed(4) + " µm</span>.";
+    }
+
+    // Active button highlights
+    document.querySelectorAll("#ep-buttons button").forEach(function (b) {
+      b.classList.toggle("active", b.dataset.ep === state.ep);
+    });
+    document.querySelectorAll("#h-presets button").forEach(function (b) {
+      b.classList.toggle("active", Math.abs(parseFloat(b.dataset.h) - state.h) < 0.01);
+    });
+    document.getElementById("btn-d0-zero").classList.toggle("active", Math.abs(state.d0) < 0.01);
+    document.getElementById("btn-mode-he").classList.toggle("active", state.renderMode === "he");
+    document.getElementById("btn-mode-diag").classList.toggle("active", state.renderMode === "diag");
+    document.getElementById("btn-phase-single").classList.toggle("active", state.phaseMode === "single");
+    document.getElementById("btn-phase-compare").classList.toggle("active", state.phaseMode === "compare");
+
+    render3D(ev);
+    render2D(ev);
+    renderPhaseDiagram();
+  }
+
+  // =========================================================================
+  // EVENT WIRING
+  // =========================================================================
+  document.querySelectorAll("#ep-buttons button").forEach(function (b) {
+    b.addEventListener("click", function () {
+      state.ep = b.dataset.ep;
+      updateAll();
+    });
+  });
+  sliderTheta.addEventListener("input", function () {
+    state.theta = parseFloat(sliderTheta.value);
+    updateAll();
+  });
+  document.querySelectorAll("#theta-presets button").forEach(function (b) {
+    b.addEventListener("click", function () {
+      state.theta = parseFloat(b.dataset.theta);
+      sliderTheta.value = String(state.theta);
+      updateAll();
+    });
+  });
+  sliderH.addEventListener("input", function () {
+    state.h = parseFloat(sliderH.value);
+    updateAll();
+  });
+  document.querySelectorAll("#h-presets button").forEach(function (b) {
+    b.addEventListener("click", function () {
+      state.h = parseFloat(b.dataset.h);
+      sliderH.value = String(state.h);
+      updateAll();
+    });
+  });
+  sliderD0.addEventListener("input", function () {
+    state.d0 = parseFloat(sliderD0.value);
+    updateAll();
+  });
+  document.getElementById("btn-d0-zero").addEventListener("click", function () {
+    state.d0 = 0.0;
+    sliderD0.value = "0";
+    updateAll();
+  });
+  document.getElementById("btn-d0-worst").addEventListener("click", function () {
+    const ep = ENG.EPITHELIA[state.ep];
+    const dy = ENG.rowSpacing(ep);
+    const th = state.theta * Math.PI / 180.0;
+    const shift = Math.round((0.5 * dy * Math.cos(th)) * 4) / 4;
+    state.d0 = Math.max(-12, Math.min(12, shift));
+    sliderD0.value = String(state.d0);
+    updateAll();
+  });
+  document.getElementById("btn-mode-he").addEventListener("click", function () {
+    state.renderMode = "he"; updateAll();
+  });
+  document.getElementById("btn-mode-diag").addEventListener("click", function () {
+    state.renderMode = "diag"; updateAll();
+  });
+  document.getElementById("chk-walls").addEventListener("change", function (e) {
+    state.showWalls = e.target.checked; updateAll();
+  });
+  document.getElementById("chk-grazing").addEventListener("change", function (e) {
+    state.showGrazing = e.target.checked; updateAll();
+  });
+  document.getElementById("chk-ruler").addEventListener("change", function (e) {
+    state.showRuler = e.target.checked; updateAll();
+  });
+  document.getElementById("btn-phase-single").addEventListener("click", function () {
+    state.phaseMode = "single"; updateAll();
+  });
+  document.getElementById("btn-phase-compare").addEventListener("click", function () {
+    state.phaseMode = "compare"; updateAll();
+  });
+  document.getElementById("btn-reset").addEventListener("click", function () {
+    state.ep = "cuboidal";
+    state.theta = 0.0;
+    state.h = 5.0;
+    state.d0 = 0.0;
+    state.renderMode = "he";
+    state.showWalls = true;
+    state.showGrazing = true;
+    state.showRuler = true;
+    state.phaseMode = "single";
+    sliderTheta.value = "0";
+    sliderH.value = "5";
+    sliderD0.value = "0";
+    document.getElementById("chk-walls").checked = true;
+    document.getElementById("chk-grazing").checked = true;
+    document.getElementById("chk-ruler").checked = true;
+    updateAll();
+  });
+
+  // =========================================================================
+  // 10-QUESTION SELF-CHECK HISTOLOGY QUIZ (WITH LIVE MINI-CANVAS SLICES)
+  // =========================================================================
+  const QUIZ = [
+    {
+      id: 1,
+      ep: "columnar", theta: 60.0, h: 5.0, d0: 0.0,
+      prompt: "Q1. Look at this 5 µm H&E slice showing 4 stacked tiers of oval nuclei. What is the true 3D structure?",
+      options: [
+        "Stratified columnar epithelium (4 true layers)",
+        "Simple columnar epithelium cut obliquely at θ = 60°",
+        "Stratified squamous non-keratinized epithelium",
+        "Transitional epithelium (urothelium)"
+      ],
+      answer: 1,
+      explain: "It is a 1-cell-thick simple columnar monolayer sliced at θ = 60° (h = 5 µm), creating 4 distinct nuclear depth tiers and doubling apparent height from 28 µm to 64.7 µm."
+    },
+    {
+      id: 2,
+      ep: "columnar", theta: 14.0, h: 5.0, d0: 0.0,
+      prompt: "Q2. Which simple epithelium first mimics multilayering at the SHALLOWEST obliquity angle (h = 5 µm, d₀ = 0)?",
+      options: [
+        "Simple squamous (exact 1→2 at 69.78°)",
+        "Simple cuboidal (exact 1→2 at 31.64°)",
+        "Simple columnar (exact 1→2 at 11.13°)",
+        "All three transition at exactly 45°"
+      ],
+      answer: 2,
+      explain: "Simple columnar has the narrowest lateral row spacing (Δy = 6.93 µm) and tallest prolate nuclei (rz = 5.2 µm), so a 5 µm slab catches a second row at just 11.13° (sampled bracket [10.50°, 12.25°])."
+    },
+    {
+      id: 3,
+      ep: "squamous", theta: 60.0, h: 5.0, d0: 0.0,
+      prompt: "Q3. At θ = 60° and h = 5 µm (d₀ = 0), how many apparent nuclear layers appear in simple squamous epithelium?",
+      options: [
+        "1 layer — squamous cells are too wide for a 60° cut to hit two rows",
+        "3 layers — same as cuboidal",
+        "4 layers — same as columnar",
+        "0 layers — the blade misses every nucleus"
+      ],
+      answer: 0,
+      explain: "With W = 22 µm (Δy = 19.05 µm) and flat oblate nuclei (rz = 1.5 µm), simple squamous stays strictly 1-layered at d₀ = 0 all the way until 69.78°!"
+    },
+    {
+      id: 4,
+      ep: "cuboidal", theta: 35.0, h: 2.0, d0: 0.0,
+      prompt: "Q4. How does cutting a thinner section (2 µm vs. 5 µm) affect oblique false stratification?",
+      options: [
+        "No effect — only angle θ matters",
+        "Thinner sections LOWER the angle where false layers appear",
+        "Thinner sections RAISE the angle threshold, widening the safe 1-layer zone",
+        "Thinner sections double apparent epithelial thickness"
+      ],
+      answer: 2,
+      explain: "Because slab reach along y scales as (h + 2·R_eff)/cos θ, reducing h from 5 µm to 2 µm pushes the guaranteed ≥2-layer threshold up by +9.4° in cuboidal (56.74° → 66.16°) and +12.3° in columnar (31.55° → 43.85°)."
+    },
+    {
+      id: 5,
+      ep: "cuboidal", theta: 60.0, h: 5.0, d0: 0.0,
+      prompt: "Q5. What is the apparent thickness H_proj of a monolayer of height H sliced at angle θ with slab thickness h?",
+      options: [
+        "H · cos θ (thinner than H)",
+        "H · sec θ + h · tan θ (thicker than H, with obliquely broadened borders)",
+        "H + h (independent of angle θ)",
+        "H · sin θ"
+      ],
+      answer: 1,
+      explain: "The central plane stretches vertical thickness by 1/cos θ = sec θ, and projecting across slab thickness h adds h·tan θ across the basement membrane and apical borders."
+    },
+    {
+      id: 6,
+      ep: "cuboidal", theta: 45.5, h: 2.0, d0: 0.0,
+      prompt: "Q6. In cuboidal epithelium (h = 2 µm, d₀ = 0), why does N_app dip from 2 back to 1 near 45° before returning to 2 at 62.7°?",
+      options: [
+        "A floating-point bug in the simulator",
+        "Phase re-entry: the tilted slab sweeps laterally across periodic cell rows while its y-span is between 1·Δy and 2·Δy",
+        "Cuboidal nuclei shrink at 45°",
+        "The basement membrane blocks the microtome"
+      ],
+      answer: 1,
+      explain: "Between θ₂^min (L_y = Δy) and θ₂^guar (L_y = 2Δy), the slab hits either 1 or 2 rows depending on cutting phase d₀. Pivoting on z=0 shifts the slice across rows, causing true geometric 1→2→1→2 re-entry!"
+    },
+    {
+      id: 7,
+      ep: "columnar", theta: 0.0, h: 5.0, d0: 3.46,
+      prompt: "Q7. At θ = 0° (true perpendicular cut) with h = 5 µm and d₀ = Δy/2, two columnar rows touch the slab. How many apparent nuclear layers appear?",
+      options: [
+        "1 layer — both rows share the identical basal-apical height v = z_nuc",
+        "2 stacked layers — one apical and one basal",
+        "4 layers",
+        "0 layers"
+      ],
+      answer: 0,
+      explain: "At θ = 0°, Δv = Δy·sin(0°) = 0 µm. Both intersected rows project to the exact same basal-apical level v = z_nuc (superimposed in depth, not stacked vertically), so the tissue remains 1-layered."
+    },
+    {
+      id: 8,
+      ep: "cuboidal", theta: 0.0, h: 5.0, d0: 5.7,
+      prompt: "Q8. Under our strict interior-intersection rule, if a nucleus lies at EXACT tangency (d_slab == R_eff), is it counted?",
+      options: [
+        "Yes — counted as a full nuclear layer",
+        "Yes — counted as half a layer",
+        "No — excluded because tangency is a single zero-volume, zero-area boundary point",
+        "Only if the nucleus is spherical"
+      ],
+      answer: 2,
+      explain: "Strict interior intersection requires d_slab < R_eff. At exact tangency d_slab == R_eff, the intersection has zero 3D volume and zero 2D projected area, so it is strictly excluded."
+    },
+    {
+      id: 9,
+      ep: "squamous", theta: 84.0, h: 5.0, d0: 0.0,
+      prompt: "Q9. Why do cell membranes change from neat vertical columns at 0° to stacked polygonal bricks at steep obliquity?",
+      options: [
+        "The cells actually divide into stratified layers when cut",
+        "Slicing a hexagonal prism sheet diagonally cuts obliquely across the 6 lateral prism walls of successive rows",
+        "Hematoxylin dye distorts plasma membranes",
+        "The microscope lens creates spherical aberration"
+      ],
+      answer: 1,
+      explain: "Intersecting a single-layer honeycomb of 3D hexagonal prisms with an oblique plane produces stacked 2D convex polygons mimicking a cobblestone/stratified wall network."
+    },
+    {
+      id: 10,
+      ep: "cuboidal", theta: 70.0, h: 5.0, d0: 0.0,
+      prompt: "Q10. On a discrete 50-angle grid (Δθ = 1.75°), N_app jumps from 4 to 6 inside [84.00°, 85.75°] (squamous h=5 µm). What is the honest way to report a grid transition?",
+      options: [
+        "Call 85.75° the exact continuous threshold",
+        "Report the bracketed interval [84.00°, 85.75°] with Δθ = 1.75°, and reserve 'exact' only for analytically/bisected roots (<1e-4°)",
+        "Average the two endpoints and call 84.875° exact",
+        "Delete the 85.75° sample"
+      ],
+      answer: 1,
+      explain: "Discrete grids can skip intermediate layer counts inside a single step! Honest reporting states the bracket [θ_k, θ_{k+1}] and Δθ, reserving 'exact' solely for independently solved roots (<1e-4°)."
+    }
+  ];
+
+  const quizAnswers = new Map();
+
+  function renderQuizThumb(canvas, q) {
+    const ctx = canvas.getContext("2d");
+    const ep = ENG.EPITHELIA[q.ep];
+    const ev = ENG.evaluateSlice(ep, q.h, q.theta, q.d0);
+    const W = canvas.width, H = canvas.height;
+    ctx.fillStyle = "#faf7f9";
+    ctx.fillRect(0, 0, W, H);
+
+    const vBaseMin = ev.vBaseBand[0], vApexMax = ev.vApexBand[1];
+    const vSpan = Math.max(ev.h_proj_um * 1.65, 48.0);
+    const umPerPx = vSpan / H;
+    const uSpan = W * umPerPx;
+    const uMin = -0.5 * uSpan, uMax = 0.5 * uSpan;
+    const vMid = 0.5 * (vBaseMin + vApexMax);
+    const vMin = vMid - 0.45 * vSpan, vMax = vMid + 0.55 * vSpan;
+    function tp(u, v) { return [(u - uMin) / (uMax - uMin) * W, (vMax - v) / (vMax - vMin) * H]; }
+
+    const pyB = tp(0, ev.vBaseCentral)[1];
+    const pyA = tp(0, ev.vApexCentral)[1];
+    ctx.fillStyle = "#f4e1ea";
+    ctx.fillRect(0, pyB, W, H - pyB);
+    ctx.fillStyle = "#ebc0d4";
+    ctx.fillRect(0, pyA, W, pyB - pyA);
+
+    const cells = ENG.getVisibleCellPolygons(ep, q.theta, q.d0, uMin, uMax);
+    ctx.strokeStyle = "rgba(180,115,148,0.65)";
+    ctx.lineWidth = 0.7;
+    cells.forEach(function (c) {
+      ctx.beginPath();
+      c.poly.forEach(function (pt, idx) {
+        const p = tp(pt[0], pt[1]);
+        if (idx === 0) ctx.moveTo(p[0], p[1]); else ctx.lineTo(p[0], p[1]);
+      });
+      ctx.closePath();
+      ctx.stroke();
+    });
+
+    ctx.strokeStyle = "#9d174d";
+    ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.moveTo(0, pyB); ctx.lineTo(W, pyB); ctx.stroke();
+
+    ev.tiers.forEach(function (t) {
+      const iMin = Math.floor((uMin - t.xOffset) / ep.W) - 1;
+      const iMax = Math.ceil((uMax - t.xOffset) / ep.W) + 1;
+      const rx = Math.max(1.2, t.aU / umPerPx);
+      const ry = Math.max(1.2, t.aV / umPerPx);
+      ctx.fillStyle = "#522d87";
+      for (let i = iMin; i <= iMax; i++) {
+        const p = tp(i * ep.W + t.xOffset, t.vMid);
+        ctx.beginPath();
+        ctx.ellipse(p[0], p[1], rx, ry, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    });
+  }
+
+  function updateQuizScore() {
+    let correct = 0;
+    quizAnswers.forEach(function (ansIdx, qId) {
+      const q = QUIZ.find(function (x) { return x.id === qId; });
+      if (q && q.answer === ansIdx) correct++;
+    });
+    document.getElementById("quiz-score").textContent =
+      "Score: " + correct + " / " + QUIZ.length + " (" + quizAnswers.size + " answered)";
+  }
+
+  function buildQuiz() {
+    const container = document.getElementById("quiz-container");
+    container.innerHTML = "";
+    QUIZ.forEach(function (q) {
+      const card = document.createElement("div");
+      card.className = "q-card";
+      card.id = "q-card-" + q.id;
+
+      const top = document.createElement("div");
+      top.className = "q-top";
+      const thumb = document.createElement("canvas");
+      thumb.className = "q-thumb";
+      thumb.width = 160;
+      thumb.height = 115;
+      renderQuizThumb(thumb, q);
+
+      const prompt = document.createElement("p");
+      prompt.className = "q-prompt";
+      prompt.textContent = q.prompt;
+      top.appendChild(thumb);
+      top.appendChild(prompt);
+      card.appendChild(top);
+
+      const optWrap = document.createElement("div");
+      optWrap.className = "q-options";
+      const fb = document.createElement("div");
+      fb.className = "q-feedback";
+
+      q.options.forEach(function (optText, idx) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "q-opt";
+        btn.dataset.qid = String(q.id);
+        btn.dataset.opt = String(idx);
+        btn.textContent = String.fromCharCode(65 + idx) + ". " + optText;
+        btn.addEventListener("click", function () {
+          quizAnswers.set(q.id, idx);
+          const isOk = idx === q.answer;
+          card.classList.remove("correct", "wrong");
+          card.classList.add(isOk ? "correct" : "wrong");
+          optWrap.querySelectorAll("button").forEach(function (ob, oi) {
+            ob.classList.remove("selected-ok", "selected-bad", "reveal-ok");
+            if (oi === idx) ob.classList.add(isOk ? "selected-ok" : "selected-bad");
+            else if (oi === q.answer) ob.classList.add("reveal-ok");
+          });
+          fb.className = "q-feedback show " + (isOk ? "ok" : "bad");
+          fb.textContent = (isOk ? "Correct! " : "Not quite. ") + q.explain;
+          updateQuizScore();
+        });
+        optWrap.appendChild(btn);
+      });
+
+      const jumpBtn = document.createElement("button");
+      jumpBtn.type = "button";
+      jumpBtn.className = "q-jump";
+      jumpBtn.textContent = "Inspect in Simulator →";
+      jumpBtn.addEventListener("click", function () {
+        state.ep = q.ep;
+        state.theta = q.theta;
+        state.h = q.h;
+        state.d0 = q.d0;
+        sliderTheta.value = String(state.theta);
+        sliderH.value = String(state.h);
+        sliderD0.value = String(state.d0);
+        updateAll();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      });
+
+      card.appendChild(optWrap);
+      card.appendChild(fb);
+      card.appendChild(jumpBtn);
+      container.appendChild(card);
+    });
+    updateQuizScore();
+  }
+
+  document.getElementById("btn-quiz-reset").addEventListener("click", function () {
+    quizAnswers.clear();
+    buildQuiz();
+  });
+
+  // =========================================================================
+  // BLIND GEMINI VISION SECTION
+  // =========================================================================
+  function renderBlindVisionSection() {
+    const badge = document.getElementById("blind-badge");
+    const body = document.getElementById("blind-vision-body");
+    const bv = DATA.blind_vision;
+    if (!bv) {
+      badge.textContent = "Checkpoint Mode — Blind Vision Test Queued";
+      body.innerHTML =
+        "<p style=\"margin:0;font-size:0.85rem;color:#475569;\">" +
+        "18 anonymized H&amp;E oblique histological slices (<span class=\"mono\">slice_01.png .. slice_18.png</span>) have been generated from this frozen 3D model " +
+        "(3 perpendicular controls + 3 sub-threshold oblique controls + 12 multilayered oblique cuts across squamous, cuboidal, and columnar epithelia). " +
+        "Results will populate automatically upon completion of the blind Gemini Carbon (High) evaluation." +
+        "</p>";
+      return;
+    }
+
+    badge.textContent = bv.model + " · Two-Arm Blind Eval (" + bv.total_slices + " Slices × 2 Arms)";
+    const s = bv.summary;
+    let html =
+      "<div class=\"blind-grid\">" +
+        "<div class=\"blind-stat\"><div class=\"kpi-label\">Perp 0° Controls (Arms A &amp; B)</div><div class=\"big\" style=\"color:#15803d;\">" +
+          s.arm_a_perp_exact_correct + " / " + s.perp_total + " (100%)</div>" +
+          "<div class=\"kpi-sub\">Exact simple class · 0/3 false oblique</div></div>" +
+        "<div class=\"blind-stat\"><div class=\"kpi-label\">Arm A Uncued: Multilayer Oblique Fooled</div><div class=\"big\">" +
+          s.arm_a_multi_fooled + " / " + s.multilayer_oblique_total + " (" + (100 * s.arm_a_multi_fooled / s.multilayer_oblique_total).toFixed(1) + "%)</div>" +
+          "<div class=\"kpi-sub\">" + s.arm_a_multi_fooled_high_conf + " high-conf · " + s.arm_a_multi_uncertain + " uncertain · 0/18 cited oblique</div></div>" +
+        "<div class=\"blind-stat\"><div class=\"kpi-label\">Arm B Cued: Multilayer Oblique Caught</div><div class=\"big\" style=\"color:#0f766e;\">" +
+          s.arm_b_multi_identified_artifact + " / " + s.multilayer_oblique_total + " (" + (100 * s.arm_b_multi_identified_artifact / s.multilayer_oblique_total).toFixed(0) + "%)</div>" +
+          "<div class=\"kpi-sub\">0/12 fooled once oblique artifact on menu</div></div>" +
+        "<div class=\"blind-stat\"><div class=\"kpi-label\">Visible Nuclear-Layer Count Parity</div><div class=\"big\" style=\"color:#2563eb;\">" +
+          s.arm_a_layer_count_exact + "/18 · " + s.arm_b_layer_count_exact + "/18</div>" +
+          "<div class=\"kpi-sub\">Arm A 100% exact · Arm B 94.4% exact</div></div>" +
+      "</div>";
+
+    html += "<div class=\"table-scroll\"><table><thead><tr>" +
+      "<th>Slice</th><th>True 3D Monolayer</th><th>True θ</th><th>True N_app</th><th>Arm A: Uncued Diagnosis</th><th>Arm B: Cued Diagnosis</th><th>Action</th>" +
+      "</tr></thead><tbody>";
+
+    bv.results.forEach(function (r) {
+      let aBadge = "";
+      if (r.arm_a_exact_simple) {
+        aBadge = "<span style=\"color:#15803d;font-weight:700;\">" + r.arm_a_class + "</span> (N=" + r.arm_a_layers + ")";
+      } else if (r.arm_a_uncertain) {
+        aBadge = "<span style=\"color:#b45309;font-weight:700;\">uncertain</span> (N=" + r.arm_a_layers + ")";
+      } else {
+        aBadge = "<strong style=\"color:#be123c;\">" + r.arm_a_class + "</strong> (N=" + r.arm_a_layers + ", " + r.arm_a_conf + ")";
+      }
+      const bBadge = r.arm_b_primary_artifact
+        ? "<span style=\"color:#0f766e;font-weight:700;\">oblique_artifact</span> (N=" + r.arm_b_layers + ")"
+        : "<span style=\"color:#15803d;font-weight:700;\">" + r.arm_b_class + "</span>" + (r.arm_b_flagged_oblique ? " +oblique flag" : "");
+      html += "<tr>" +
+        "<td class=\"mono\">" + r.slice_id + "</td>" +
+        "<td>" + r.true_label + "</td>" +
+        "<td class=\"mono\">" + r.theta_deg.toFixed(2) + "°</td>" +
+        "<td class=\"mono\">" + r.analytical_apparent_layers + "</td>" +
+        "<td>" + aBadge + "</td>" +
+        "<td>" + bBadge + "</td>" +
+        "<td><button type=\"button\" class=\"q-jump blind-jump\" data-ep=\"" + r.true_epithelium + "\" data-theta=\"" + r.theta_deg + "\">Load →</button></td>" +
+      "</tr>";
+    });
+    html += "</tbody></table></div>";
+    html += "<div class=\"boundary-strip\" style=\"margin-top:8px;\"><strong>Interpretation:</strong> " + bv.interpretation + "</div>";
+    body.innerHTML = html;
+
+    body.querySelectorAll("button.blind-jump").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        state.ep = btn.dataset.ep;
+        state.theta = parseFloat(btn.dataset.theta);
+        state.h = 5.0;
+        state.d0 = 0.0;
+        sliderTheta.value = String(state.theta);
+        sliderH.value = "5";
+        sliderD0.value = "0";
+        updateAll();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      });
+    });
+  }
+
+  // Initialize everything
+  populateBoundaryTable();
+  buildQuiz();
+  renderBlindVisionSection();
+  updateAll();
+})();
+</script>
+</body>
+</html>
